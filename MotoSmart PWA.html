@@ -1,0 +1,2798 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MotoSmart — Gestión Integral de Motocicletas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', system-ui, sans-serif; overscroll-behavior-y: contain; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input, select, textarea { font-size: 16px !important; } /* Evita zoom automático en móviles */
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-teal-500 selection:text-white">
+
+  <!-- CABECERA PERSISTENTE CON SELECTOR DE MOTO -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 py-2.5 shadow-sm">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <div class="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <!-- Icono SVG Moto -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h2l2 5h-5l-2.5 4H7m4-9h3l1.5 3.5M9 17.5l2.5-4"/>
+          </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1">
+            <select id="activeVehicleSelect" onchange="App.selectVehicle(this.value)" aria-label="Seleccionar motocicleta"
+              class="bg-transparent font-bold text-sm sm:text-base truncate pr-4 focus:outline-none text-slate-900 dark:text-white cursor-pointer w-full">
+            </select>
+          </div>
+          <p id="headerOdometerBadge" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            Odómetro: -- km
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Botón Bandeja de Alertas -->
+        <button onclick="App.openSubView('alerts')" aria-label="Alertas"
+          class="relative p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg class="w-5 h-5 text-slate-700 dark:text-slate-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span id="alertCounterBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Cambio Tema Claro/Oscuro -->
+        <button onclick="App.toggleTheme()" aria-label="Cambiar tema"
+          class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <svg id="themeIconSun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <svg id="themeIconMoon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main id="mainContent" class="flex-1 max-w-lg w-full mx-auto px-3 pt-3 pb-24 space-y-4">
+    <!-- Renderizado dinámico por JS -->
+  </main>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA (5 DESTINOS) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 pb-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-5 items-center h-16 px-1">
+      <button onclick="App.setTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-teal-600 dark:text-teal-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[11px] font-medium">Inicio</span>
+      </button>
+
+      <button onclick="App.setTab('history')" data-tab="history" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px] font-medium">Historial</span>
+      </button>
+
+      <!-- BOTÓN CENTRAL DESTACADO: REGISTRAR -->
+      <div class="flex items-center justify-center -mt-5">
+        <button onclick="App.openQuickRegister()" aria-label="Registrar actividad"
+          class="w-14 h-14 rounded-2xl bg-teal-600 hover:bg-teal-500 active:scale-95 text-white shadow-lg shadow-teal-600/30 flex items-center justify-center transition transform">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        </button>
+      </div>
+
+      <button onclick="App.setTab('maintenance')" data-tab="maintenance" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-[11px] font-medium">Preventivo</span>
+      </button>
+
+      <button onclick="App.setTab('more')" data-tab="more" class="nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 dark:text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="text-[11px] font-medium">Más</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL / DRAWER UNIVERSAL -->
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modalSheet" class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-200 dark:border-slate-800">
+        <h3 id="modalTitle" class="font-bold text-base text-slate-900 dark:text-white">Título</h3>
+        <button onclick="App.closeModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-4 overflow-y-auto space-y-4">
+        <!-- Contenido dinámico -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE MENSAJES (SIN ALERT()) -->
+  <div id="toastContainer" class="fixed top-16 inset-x-0 z-50 pointer-events-none flex flex-col items-center gap-2 px-4"></div>
+
+<script>
+/**
+ * ============================================================================
+ * MOTOSMART PWA — NÚCLEO DE DOMINIO, PERSISTENCIA Y REGLAS DE NEGOCIO (v1.0)
+ * ============================================================================
+ * Cumplimiento estricto:
+ * - RN01: Volumen en Litros (1 gal US = 3.785411784 L), Distancia en km,
+ *   Dinero almacenado en centavos enteros (minorUnits) con código ISO (NIO/USD).
+ * - RN02: Rendimiento tanque lleno a tanque lleno (con parciales intermedias,
+ *   invalidación ante missed_fill, promedio agregado sum(km)/sum(L)).
+ * - RN03 / RN04: Costo/km abastecimiento y costo operativo/km sin mezclar monedas.
+ * - RN05: Preventivo por fecha/km, relleno de aceite no reinicia cambio.
+ * - RN06: Lotes de inventario sin duplicidad de gastos en caja ni stock negativo.
+ * - RN07: Unicidad de componente activo por posición física.
+ * - RN08: Validación cronológica de odómetro y auditoría.
+ * - RN09: Viajes sin alterar odómetro ni duplicar gastos.
+ */
+
+const LITERS_PER_US_GALLON = 3.785411784;
+const STORAGE_KEY = 'motosmart_db_v1';
+
+// Utilidades de formato y conversión (RN01)
+const Units = {
+  toLiters(val, unit) {
+    const num = parseFloat(val);
+    if (isNaN(num) || num <= 0) return null;
+    return unit === 'gal' ? num * LITERS_PER_US_GALLON : num;
+  },
+  fromLiters(liters, unit) {
+    return unit === 'gal' ? liters / LITERS_PER_US_GALLON : liters;
+  },
+  formatVolume(liters, unit) {
+    const v = this.fromLiters(liters, unit);
+    return `${v.toFixed(2)} ${unit === 'gal' ? 'gal' : 'L'}`;
+  },
+  formatEfficiency(kmPerLiter, mode) {
+    if (kmPerLiter == null || isNaN(kmPerLiter) || kmPerLiter <= 0) return 'No calculable';
+    if (mode === 'km_gal') return `${(kmPerLiter * LITERS_PER_US_GALLON).toFixed(1)} km/gal`;
+    if (mode === 'l_100km') return `${(100 / kmPerLiter).toFixed(2)} L/100km`;
+    return `${kmPerLiter.toFixed(2)} km/L`;
+  },
+  toMinor(major) {
+    const n = parseFloat(major);
+    if (isNaN(n)) return 0;
+    return Math.round(n * 100);
+  },
+  fromMinor(minor) {
+    return (minor || 0) / 100;
+  },
+  formatMoney(minor, currency = 'NIO') {
+    const symbol = currency === 'USD' ? '$' : 'C$';
+    return `${symbol}${this.fromMinor(minor).toLocaleString('es-NI', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  },
+  uid() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  },
+  todayISO() {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    return now.toISOString().slice(0, 16);
+  },
+  formatDate(iso) {
+    if (!iso) return '--';
+    const d = new Date(iso);
+    return d.toLocaleDateString('es-NI', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+};
+
+// Base de datos inicial con vehículo de referencia (Yamaha SZ RR 150 v2.0 sin intervalos inventados)
+function createDefaultDatabase() {
+  const now = new Date().toISOString();
+  const vehicleId = Units.uid();
+  const instrumentId = Units.uid();
+  const initReadingId = Units.uid();
+
+  return {
+    schemaVersion: 1,
+    activeVehicleId: vehicleId,
+    settings: {
+      theme: 'dark',
+      baseCurrency: 'NIO',
+      defaultExchangeRate: 36.6243,
+      volumeUnit: 'L',          // 'L' | 'gal'
+      efficiencyUnit: 'km_l',   // 'km_l' | 'km_gal' | 'l_100km'
+      fuelDeviationPct: 15,     // Alerta si rendimiento cae > 15% respecto al promedio
+      lastBackupAt: null
+    },
+    vehicles: [
+      {
+        id: vehicleId,
+        brand: 'Yamaha',
+        model: 'SZ RR 150',
+        version: 'v2.0',
+        year: 2024,
+        plate: 'M-SZ150',
+        vin: '',
+        tankCapacityL: 14.0,
+        baseCurrency: 'NIO',
+        purchaseDate: now.slice(0, 10),
+        purchasePriceMinor: 0,
+        initialOdometerKm: 0,
+        status: 'active',
+        notes: 'Vehículo de referencia inicial. Configura tus intervalos según tu manual de propietario.',
+        createdAt: now,
+        updatedAt: now
+      }
+    ],
+    odometerInstruments: [
+      {
+        id: instrumentId,
+        vehicleId,
+        installedAt: now,
+        chassisKmAtInstall: 0,
+        initialGaugeKm: 0,
+        reason: 'Instrumento original de fábrica',
+        isActive: true
+      }
+    ],
+    odometerReadings: [
+      {
+        id: initReadingId,
+        vehicleId,
+        instrumentId,
+        recordedAt: now,
+        gaugeKm: 0,
+        chassisKm: 0,
+        origin: 'manual',
+        status: 'valid', // 'valid' | 'no_reading' | 'voided'
+        notes: 'Lectura inicial de alta en garaje'
+      }
+    ],
+    fuelEntries: [],
+    serviceTasks: [],        // RF04: Sin intervalos universales inventados
+    services: [],
+    serviceItems: [],
+    oilEvents: [],
+    parts: [],
+    stockBatches: [],
+    stockMovements: [],
+    componentInstallations: [],
+    tireChecks: [],
+    repairCases: [],
+    expenses: [],
+    suppliers: [],
+    trips: [],
+    inspections: [],
+    documents: [],
+    technicalSpecs: [],
+    modifications: [],
+    budgets: [],             // { id, vehicleId, yearMonth, limitMinor, currency }
+    auditLog: [
+      { id: Units.uid(), entityType: 'system', entityId: vehicleId, action: 'init', summary: 'Base de datos MotoSmart inicializada', createdAt: now }
+    ]
+  };
+}
+
+// Motor de Dominio y Cálculos Puros
+const Domain = {
+  getActiveVehicle(db) {
+    return db.vehicles.find(v => v.id === db.activeVehicleId) || db.vehicles.find(v => v.status === 'active') || db.vehicles[0];
+  },
+
+  getActiveInstrument(db, vehicleId) {
+    return db.odometerInstruments.find(i => i.vehicleId === vehicleId && i.isActive);
+  },
+
+  // Convierte lectura de tablero actual a km reales acumulados del chasis (RF02 / ADR-08)
+  gaugeToChassisKm(db, vehicleId, gaugeKm) {
+    const inst = this.getActiveInstrument(db, vehicleId);
+    if (!inst) return gaugeKm;
+    return inst.chassisKmAtInstall + (gaugeKm - inst.initialGaugeKm);
+  },
+
+  getValidReadings(db, vehicleId) {
+    return db.odometerReadings
+      .filter(r => r.vehicleId === vehicleId && r.status === 'valid' && r.chassisKm != null)
+      .sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt) || a.chassisKm - b.chassisKm);
+  },
+
+  getLatestReading(db, vehicleId) {
+    const list = this.getValidReadings(db, vehicleId);
+    return list.length ? list[list.length - 1] : null;
+  },
+
+  // Validación estricta de coherencia cronológica del odómetro (RN08)
+  validateOdometerEntry(db, vehicleId, recordedAt, proposedChassisKm) {
+    const readings = this.getValidReadings(db, vehicleId);
+    const ts = new Date(recordedAt).getTime();
+
+    let prev = null;
+    let next = null;
+    for (const r of readings) {
+      const rTs = new Date(r.recordedAt).getTime();
+      if (rTs <= ts) prev = r;
+      if (rTs > ts && !next) next = r;
+    }
+
+    if (prev && proposedChassisKm < prev.chassisKm) {
+      return {
+        ok: false,
+        error: `Lectura inconsistente: ${proposedChassisKm.toFixed(1)} km es menor que la lectura anterior (${prev.chassisKm.toFixed(1)} km el ${Units.formatDate(prev.recordedAt)}).`
+      };
+    }
+    if (next && proposedChassisKm > next.chassisKm) {
+      return {
+        ok: false,
+        error: `Lectura inconsistente: ${proposedChassisKm.toFixed(1)} km supera la lectura posterior (${next.chassisKm.toFixed(1)} km el ${Units.formatDate(next.recordedAt)}).`
+      };
+    }
+    return { ok: true };
+  },
+
+  // RN02 & RN03: Cálculo exacto de ciclos de combustible tanque lleno a tanque lleno
+  computeFuelAnalytics(db, vehicleId) {
+    const entries = db.fuelEntries
+      .filter(f => f.vehicleId === vehicleId)
+      .map(f => {
+        const reading = db.odometerReadings.find(r => r.id === f.readingId);
+        return { ...f, reading };
+      })
+      .sort((a, b) => new Date(a.recordedAt) - new Date(b.recordedAt));
+
+    const cycles = [];
+    let anchorFull = null;
+    let pendingLiters = 0;
+    let pendingCostBaseMinor = 0;
+    let hasInvalidGap = false;
+
+    for (const entry of entries) {
+      const hasValidKm = entry.reading && entry.reading.status === 'valid' && entry.reading.chassisKm != null;
+
+      if (entry.isMissedFill || !hasValidKm) {
+        hasInvalidGap = true;
+      }
+
+      if (!anchorFull) {
+        if (entry.isFullTank && hasValidKm) {
+          anchorFull = entry;
+          pendingLiters = 0;
+          pendingCostBaseMinor = 0;
+          hasInvalidGap = false;
+        }
+        continue;
+      }
+
+      // Acumular carga intermedia o final
+      pendingLiters += entry.volumeL;
+      pendingCostBaseMinor += entry.baseMinor;
+
+      if (entry.isFullTank && hasValidKm) {
+        const distKm = entry.reading.chassisKm - anchorFull.reading.chassisKm;
+        if (!hasInvalidGap && distKm > 0 && pendingLiters > 0) {
+          const kmPerL = distKm / pendingLiters;
+          const costPerKmMinor = pendingCostBaseMinor / distKm;
+          cycles.push({
+            endEntryId: entry.id,
+            date: entry.recordedAt,
+            startKm: anchorFull.reading.chassisKm,
+            endKm: entry.reading.chassisKm,
+            distanceKm: distKm,
+            liters: pendingLiters,
+            costBaseMinor: pendingCostBaseMinor,
+            kmPerL,
+            costPerKmMinor,
+            valid: true
+          });
+        } else {
+          cycles.push({
+            endEntryId: entry.id,
+            date: entry.recordedAt,
+            distanceKm: distKm > 0 ? distKm : 0,
+            liters: pendingLiters,
+            valid: false,
+            reason: hasInvalidGap ? 'Carga omitida o sin lectura en intervalo' : 'Distancia no positiva'
+          });
+        }
+        // Este tanque lleno inicia el siguiente ciclo (RN02)
+        anchorFull = entry;
+        pendingLiters = 0;
+        pendingCostBaseMinor = 0;
+        hasInvalidGap = false;
+      }
+    }
+
+    const validCycles = cycles.filter(c => c.valid);
+    const totalValidKm = validCycles.reduce((acc, c) => acc + c.distanceKm, 0);
+    const totalValidLiters = validCycles.reduce((acc, c) => acc + c.liters, 0);
+    const totalValidCostMinor = validCycles.reduce((acc, c) => acc + c.costBaseMinor, 0);
+
+    // Promedio agregado: suma de distancias válidas / suma de litros válidos (RN02)
+    const avgKmPerL = totalValidLiters > 0 ? totalValidKm / totalValidLiters : null;
+    const avgFuelCostPerKmMinor = totalValidKm > 0 ? totalValidCostMinor / totalValidKm : null;
+    const lastValidCycle = validCycles.length ? validCycles[validCycles.length - 1] : null;
+
+    // Alerta configurable de desviación
+    let deviationAlert = false;
+    if (avgKmPerL && lastValidCycle) {
+      const dropPct = ((avgKmPerL - lastValidCycle.kmPerL) / avgKmPerL) * 100;
+      if (dropPct >= (db.settings.fuelDeviationPct || 15)) {
+        deviationAlert = true;
+      }
+    }
+
+    return {
+      entries,
+      cycles,
+      validCycles,
+      avgKmPerL,
+      avgFuelCostPerKmMinor,
+      lastValidCycle,
+      deviationAlert
+    };
+  },
+
+  // RN05: Evaluación de mantenimiento preventivo (fecha, km o ambos)
+  evaluatePreventiveTasks(db, vehicleId) {
+    const latestReading = this.getLatestReading(db, vehicleId);
+    const currentKm = latestReading ? latestReading.chassisKm : null;
+    const nowMs = Date.now();
+
+    return db.serviceTasks
+      .filter(t => t.vehicleId === vehicleId && t.isActive)
+      .map(task => {
+        // Buscar última ejecución válida (excluyendo rellenos de aceite top_up)
+        const matchingItems = db.serviceItems
+          .filter(item => item.taskId === task.id && item.actionType !== 'top_up')
+          .map(item => {
+            const srv = db.services.find(s => s.id === item.serviceId);
+            const rdg = srv ? db.odometerReadings.find(r => r.id === srv.readingId) : null;
+            return { item, srv, rdg };
+          })
+          .filter(x => x.srv)
+          .sort((a, b) => new Date(b.srv.performedAt) - new Date(a.srv.performedAt));
+
+        const lastExec = matchingItems[0] || null;
+        if (!lastExec) {
+          return {
+            task,
+            status: 'no_data',
+            statusLabel: 'Sin referencia',
+            detail: 'Registra una primera ejecución para iniciar el conteo'
+          };
+        }
+
+        const lastDateMs = new Date(lastExec.srv.performedAt).getTime();
+        const lastKm = (lastExec.rdg && lastExec.rdg.status === 'valid') ? lastExec.rdg.chassisKm : null;
+
+        let dueKm = (task.intervalKm && lastKm != null) ? lastKm + task.intervalKm : null;
+        let dueDateMs = task.intervalDays ? lastDateMs + task.intervalDays * 86400000 : null;
+
+        let remainingKm = (dueKm != null && currentKm != null) ? dueKm - currentKm : null;
+        let remainingDays = dueDateMs != null ? Math.ceil((dueDateMs - nowMs) / 86400000) : null;
+
+        const leadKm = task.leadKm || (task.intervalKm ? task.intervalKm * 0.15 : 200);
+        const leadDays = task.leadDays || 7;
+
+        let status = 'ok';
+        let statusLabel = 'Al día';
+
+        if ((remainingKm != null && remainingKm <= 0) || (remainingDays != null && remainingDays <= 0)) {
+          status = 'overdue';
+          statusLabel = 'Vencido';
+        } else if ((remainingKm != null && remainingKm <= leadKm) || (remainingDays != null && remainingDays <= leadDays)) {
+          status = 'upcoming';
+          statusLabel = 'Próximo';
+        } else if (dueKm != null && currentKm == null && dueDateMs == null) {
+          status = 'no_data';
+          statusLabel = 'Sin lectura km';
+        }
+
+        return {
+          task,
+          lastExec,
+          dueKm,
+          dueDateMs,
+          remainingKm,
+          remainingDays,
+          status,
+          statusLabel
+        };
+      });
+  },
+
+  // RN04: Finanzas y Costo Operativo/km del mes actual o total
+  computeFinanceMetrics(db, vehicleId, yearMonthFilter = null) {
+    const vehicleExpenses = db.expenses.filter(e => {
+      if (e.vehicleId !== vehicleId) return false;
+      if (yearMonthFilter && !e.expenseDate.startsWith(yearMonthFilter)) return false;
+      return true;
+    });
+
+    let operatingMinor = 0;
+    let acquisitionMinor = 0;
+    const byCategory = {};
+
+    for (const e of vehicleExpenses) {
+      const signed = e.isReturn ? -e.baseMinor : e.baseMinor;
+      if (e.category === 'acquisition') {
+        acquisitionMinor += signed;
+      } else {
+        operatingMinor += signed;
+        byCategory[e.category] = (byCategory[e.category] || 0) + signed;
+      }
+    }
+
+    // Distancia documentada en el período
+    const readings = this.getValidReadings(db, vehicleId).filter(r => {
+      if (!yearMonthFilter) return true;
+      return r.recordedAt.startsWith(yearMonthFilter);
+    });
+
+    let documentedKm = 0;
+    if (readings.length >= 2) {
+      documentedKm = readings[readings.length - 1].chassisKm - readings[0].chassisKm;
+    }
+
+    const sufficientCoverage = readings.length >= 2 && documentedKm >= 10;
+    const operatingCostPerKmMinor = sufficientCoverage ? operatingMinor / documentedKm : null;
+
+    return {
+      operatingMinor,
+      acquisitionMinor,
+      byCategory,
+      documentedKm,
+      sufficientCoverage,
+      operatingCostPerKmMinor
+    };
+  },
+
+  // Consolidado de alertas activas (RF10)
+  collectAlerts(db, vehicleId) {
+    const alerts = [];
+    const tasks = this.evaluatePreventiveTasks(db, vehicleId);
+    for (const t of tasks) {
+      if (t.status === 'overdue') {
+        alerts.push({ level: 'danger', title: `Mantenimiento vencido: ${t.task.name}`, subtitle: t.remainingKm != null ? `Excedido por ${Math.abs(t.remainingKm).toFixed(0)} km` : 'Plazo de días vencido' });
+      } else if (t.status === 'upcoming') {
+        alerts.push({ level: 'warning', title: `Mantenimiento próximo: ${t.task.name}`, subtitle: t.remainingKm != null ? `Faltan ${t.remainingKm.toFixed(0)} km` : `Faltan ${t.remainingDays} días` });
+      }
+    }
+
+    // Documentos por vencer en <= 15 días o vencidos
+    const now = Date.now();
+    for (const doc of db.documents.filter(d => d.vehicleId === vehicleId && d.expiresAt)) {
+      const daysLeft = Math.ceil((new Date(doc.expiresAt).getTime() - now) / 86400000);
+      if (daysLeft <= 0) {
+        alerts.push({ level: 'danger', title: `Documento vencido: ${doc.title}`, subtitle: `Venció el ${Units.formatDate(doc.expiresAt)}` });
+      } else if (daysLeft <= 15) {
+        alerts.push({ level: 'warning', title: `Documento por vencer: ${doc.title}`, subtitle: `Vence en ${daysLeft} días` });
+      }
+    }
+
+    // Desviación de consumo
+    const fuel = this.computeFuelAnalytics(db, vehicleId);
+    if (fuel.deviationAlert) {
+      alerts.push({
+        level: 'warning',
+        title: 'Desviación de consumo detectada',
+        subtitle: `Último ciclo: ${Units.formatEfficiency(fuel.lastValidCycle.kmPerL, db.settings.efficiencyUnit)} vs promedio ${Units.formatEfficiency(fuel.avgKmPerL, db.settings.efficiencyUnit)}`
+      });
+    }
+
+    return alerts;
+  }
+};
+
+// ============================================================================
+// CRIPTOGRAFÍA PORTABLE (.msbak con PBKDF2-SHA256 + AES-256-GCM)
+// ============================================================================
+const CryptoBackup = {
+  async deriveKey(password, salt) {
+    const enc = new TextEncoder();
+    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' },
+      keyMaterial,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  },
+
+  async encryptDatabase(dbObject, password) {
+    const enc = new TextEncoder();
+    const plainBytes = enc.encode(JSON.stringify(dbObject));
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await this.deriveKey(password, salt);
+    const cipherBuffer = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
+    const cipherBytes = new Uint8Array(cipherBuffer);
+
+    // Cabecera: "MSBK" (4B) + version 1 (1B) + salt (16B) + iv (12B) + ciphertext
+    const out = new Uint8Array(4 + 1 + 16 + 12 + cipherBytes.length);
+    out.set(enc.encode('MSBK'), 0);
+    out[4] = 1;
+    out.set(salt, 5);
+    out.set(iv, 21);
+    out.set(cipherBytes, 33);
+    return new Blob([out], { type: 'application/octet-stream' });
+  },
+
+  async decryptDatabase(arrayBuffer, password) {
+    const raw = new Uint8Array(arrayBuffer);
+    if (raw.length < 40) throw new Error('Archivo demasiado pequeño o corrupto');
+    const magic = new TextDecoder().decode(raw.slice(0, 4));
+    if (magic !== 'MSBK') throw new Error('Formato inválido: no es un respaldo MotoSmart (.msbak)');
+
+    const salt = raw.slice(5, 21);
+    const iv = raw.slice(21, 33);
+    const cipherBytes = raw.slice(33);
+    const key = await this.deriveKey(password, salt);
+
+    try {
+      const plainBuffer = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipherBytes);
+      const parsed = JSON.parse(new TextDecoder().decode(plainBuffer));
+      if (!parsed.vehicles || !Array.isArray(parsed.vehicles)) {
+        throw new Error('Estructura interna inválida');
+      }
+      return parsed;
+    } catch (e) {
+      throw new Error('Contraseña incorrecta o archivo alterado');
+    }
+  }
+};
+
+// ============================================================================
+// CONTROLADOR PRINCIPAL DE APLICACIÓN Y VISTAS
+// ============================================================================
+const App = {
+  db: null,
+  currentTab: 'home',
+  currentSubView: null,
+
+  init() {
+    this.loadDB();
+    this.applyTheme();
+    this.registerDynamicManifest();
+    this.renderHeader();
+    this.render();
+  },
+
+  loadDB() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        this.db = JSON.parse(raw);
+      } else {
+        this.db = createDefaultDatabase();
+        this.saveDB();
+      }
+    } catch (e) {
+      this.db = createDefaultDatabase();
+      this.saveDB();
+    }
+  },
+
+  saveDB() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.db));
+    this.renderHeader();
+  },
+
+  audit(entityType, entityId, action, summary) {
+    this.db.auditLog.unshift({
+      id: Units.uid(),
+      entityType,
+      entityId,
+      action,
+      summary,
+      createdAt: new Date().toISOString()
+    });
+    if (this.db.auditLog.length > 300) this.db.auditLog.length = 300;
+  },
+
+  toast(msg, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    const colors = type === 'error'
+      ? 'bg-rose-600 text-white'
+      : type === 'success'
+      ? 'bg-teal-700 text-white'
+      : 'bg-slate-800 text-white border border-slate-700';
+    el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl shadow-xl text-sm font-medium max-w-md text-center transition-all ${colors}`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3400);
+  },
+
+  toggleTheme() {
+    this.db.settings.theme = this.db.settings.theme === 'dark' ? 'light' : 'dark';
+    this.applyTheme();
+    this.saveDB();
+  },
+
+  applyTheme() {
+    const root = document.documentElement;
+    if (this.db.settings.theme === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
+  },
+
+  // Genera Manifiesto PWA e Icono SVG en caliente para permitir instalación en Android Chrome
+  registerDynamicManifest() {
+    try {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f766e"/><circle cx="140" cy="350" r="64" fill="none" stroke="#fff" stroke-width="28"/><circle cx="372" cy="350" r="64" fill="none" stroke="#fff" stroke-width="28"/><path d="M295 140h45l42 105H275l-50 85H145m80-190h65l32 72M195 350l52-85" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+      const manifest = {
+        name: 'MotoSmart — Gestión de Motocicletas',
+        short_name: 'MotoSmart',
+        description: 'Historial mecánico, combustible, preventivo y finanzas offline-first.',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#020617',
+        theme_color: '#0f766e',
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    } catch (_) {}
+  },
+
+  selectVehicle(id) {
+    this.db.activeVehicleId = id;
+    this.saveDB();
+    this.render();
+  },
+
+  setTab(tab) {
+    this.currentTab = tab;
+    this.currentSubView = null;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const active = btn.dataset.tab === tab;
+      btn.className = active
+        ? 'nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-teal-600 dark:text-teal-400'
+        : 'nav-btn flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 dark:text-slate-400';
+    });
+    this.render();
+  },
+
+  openSubView(view) {
+    this.currentSubView = view;
+    this.render();
+  },
+
+  openModal(title, html) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = html;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  },
+
+  closeModal() {
+    document.getElementById('modalOverlay').classList.add('hidden');
+    document.getElementById('modalBody').innerHTML = '';
+  },
+
+  renderHeader() {
+    const select = document.getElementById('activeVehicleSelect');
+    const activeVehicles = this.db.vehicles.filter(v => v.status === 'active');
+    select.innerHTML = activeVehicles.map(v =>
+      `<option value="${v.id}" ${v.id === this.db.activeVehicleId ? 'selected' : ''}>${v.brand} ${v.model} ${v.version || ''} (${v.plate})</option>`
+    ).join('');
+
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = v ? Domain.getLatestReading(this.db, v.id) : null;
+    const badge = document.getElementById('headerOdometerBadge');
+    badge.textContent = latest
+      ? `Odómetro: ${latest.chassisKm.toLocaleString('es-NI', { maximumFractionDigits: 1 })} km · ${Units.formatDate(latest.recordedAt)}`
+      : 'Odómetro: Sin lecturas válidas';
+
+    const alerts = v ? Domain.collectAlerts(this.db, v.id) : [];
+    const alertBadge = document.getElementById('alertCounterBadge');
+    if (alerts.length > 0) {
+      alertBadge.textContent = alerts.length;
+      alertBadge.classList.remove('hidden');
+    } else {
+      alertBadge.classList.add('hidden');
+    }
+  },
+
+  render() {
+    const container = document.getElementById('mainContent');
+    const v = Domain.getActiveVehicle(this.db);
+    if (!v) {
+      container.innerHTML = `<div class="p-6 text-center">No hay motocicletas activas. <button onclick="App.openVehicleForm()" class="text-teal-500 underline font-bold">Crear motocicleta</button></div>`;
+      return;
+    }
+
+    if (this.currentSubView) {
+      container.innerHTML = this.renderSubView(v, this.currentSubView);
+      return;
+    }
+
+    if (this.currentTab === 'home') container.innerHTML = this.renderHome(v);
+    else if (this.currentTab === 'history') container.innerHTML = this.renderHistory(v);
+    else if (this.currentTab === 'maintenance') container.innerHTML = this.renderMaintenance(v);
+    else if (this.currentTab === 'more') container.innerHTML = this.renderMoreMenu(v);
+  },
+
+  // ==========================================================================
+  // VISTA 1: INICIO (DASHBOARD)
+  // ==========================================================================
+  renderHome(v) {
+    const latest = Domain.getLatestReading(this.db, v.id);
+    const fuel = Domain.computeFuelAnalytics(this.db, v.id);
+    const currentYM = new Date().toISOString().slice(0, 7);
+    const finMonth = Domain.computeFinanceMetrics(this.db, v.id, currentYM);
+    const finTotal = Domain.computeFinanceMetrics(this.db, v.id, null);
+    const tasks = Domain.evaluatePreventiveTasks(this.db, v.id);
+    const urgentTasks = tasks.filter(t => t.status === 'overdue' || t.status === 'upcoming');
+    const alerts = Domain.collectAlerts(this.db, v.id);
+
+    const budget = this.db.budgets.find(b => b.vehicleId === v.id && b.yearMonth === currentYM);
+    const budgetPct = (budget && budget.limitMinor > 0) ? Math.min(100, Math.round((finMonth.operatingMinor / budget.limitMinor) * 100)) : null;
+
+    return `
+      ${alerts.length > 0 ? `
+        <div onclick="App.openSubView('alerts')" class="cursor-pointer rounded-2xl p-3.5 bg-amber-500/15 border border-amber-500/40 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+            <div>
+              <p class="text-xs font-bold text-amber-700 dark:text-amber-300">${alerts.length} alerta(s) activa(s)</p>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300 truncate">${alerts[0].title}</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 shrink-0">Ver →</span>
+        </div>
+      ` : ''}
+
+      <!-- TARJETA PRINCIPAL ODÓMETRO Y RENDIMIENTO -->
+      <div class="rounded-3xl bg-gradient-to-br from-teal-700 to-slate-900 text-white p-4 shadow-lg">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider text-teal-200 font-semibold">Odómetro Acumulado</span>
+            <div class="text-3xl font-extrabold tracking-tight mt-0.5">
+              ${latest ? latest.chassisKm.toLocaleString('es-NI', { maximumFractionDigits: 1 }) : '0'} <span class="text-base font-medium text-teal-200">km</span>
+            </div>
+            <p class="text-xs text-teal-100/80 mt-0.5">
+              ${latest ? `Actualizado: ${Units.formatDate(latest.recordedAt)}` : 'Sin lecturas registradas'}
+            </p>
+          </div>
+          <button onclick="App.openOdometerForm()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold backdrop-blur transition">
+            + Lectura
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-4 pt-3.5 border-t border-white/15">
+          <div>
+            <span class="text-[11px] text-teal-200 block">Rendimiento Real</span>
+            <span class="text-base font-bold">${Units.formatEfficiency(fuel.avgKmPerL, this.db.settings.efficiencyUnit)}</span>
+            <span class="text-[10px] text-teal-200/80 block">${fuel.validCycles.length} ciclo(s) lleno-a-lleno</span>
+          </div>
+          <div>
+            <span class="text-[11px] text-teal-200 block">Costo Abastecimiento/km</span>
+            <span class="text-base font-bold">
+              ${fuel.avgFuelCostPerKmMinor != null ? `${Units.formatMoney(fuel.avgFuelCostPerKmMinor, v.baseCurrency)}/km` : 'No calculable'}
+            </span>
+            <span class="text-[10px] text-teal-200/80 block">Estimación por cargas</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI FINANCIEROS DEL MES -->
+      <div class="grid grid-cols-2 gap-3">
+        <div onclick="App.openSubView('finance')" class="cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs">
+          <span class="text-xs text-slate-500 dark:text-slate-400">Gasto Operativo (Mes)</span>
+          <p class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">${Units.formatMoney(finMonth.operatingMinor, v.baseCurrency)}</p>
+          ${budgetPct != null ? `
+            <div class="mt-2">
+              <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full ${budgetPct >= 90 ? 'bg-rose-500' : 'bg-teal-500'}" style="width:${budgetPct}%"></div>
+              </div>
+              <span class="text-[10px] text-slate-500 mt-0.5 block">${budgetPct}% de presupuesto</span>
+            </div>
+          ` : `<span class="text-[10px] text-teal-600 dark:text-teal-400 mt-1 block">Tocar para presupuesto →</span>`}
+        </div>
+
+        <div onclick="App.openSubView('finance')" class="cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs">
+          <span class="text-xs text-slate-500 dark:text-slate-400">Costo Operativo / km</span>
+          <p class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">
+            ${finTotal.operatingCostPerKmMinor != null ? `${Units.formatMoney(finTotal.operatingCostPerKmMinor, v.baseCurrency)}/km` : 'Incompleto'}
+          </p>
+          <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+            ${finTotal.sufficientCoverage ? `${finTotal.documentedKm.toFixed(0)} km documentados` : 'Requiere ≥ 2 lecturas (≥10 km)'}
+          </span>
+        </div>
+      </div>
+
+      <!-- ACCIONES RÁPIDAS FRECUENTES -->
+      <div class="grid grid-cols-4 gap-2">
+        <button onclick="App.openFuelForm()" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition">
+          <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm">⛽</span>
+          <span class="text-[11px] font-semibold">Tanquear</span>
+        </button>
+        <button onclick="App.openServiceForm()" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition">
+          <span class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-sm">🛢️</span>
+          <span class="text-[11px] font-semibold">Aceite/Serv</span>
+        </button>
+        <button onclick="App.openExpenseForm()" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition">
+          <span class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-sm">💵</span>
+          <span class="text-[11px] font-semibold">Gasto</span>
+        </button>
+        <button onclick="App.openSubView('fuel')" class="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 transition">
+          <span class="w-8 h-8 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-sm">📊</span>
+          <span class="text-[11px] font-semibold">Consumo</span>
+        </button>
+      </div>
+
+      <!-- TAREAS PREVENTIVAS PRÓXIMAS O VENCIDAS -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm">Estado Preventivo</h2>
+          <button onclick="App.setTab('maintenance')" class="text-xs font-semibold text-teal-600 dark:text-teal-400">Ver catálogo →</button>
+        </div>
+        ${tasks.length === 0 ? `
+          <p class="text-xs text-slate-500 dark:text-slate-400">No has definido tareas preventivas para esta moto. Agrégalas según tu manual sin intervalos inventados.</p>
+        ` : urgentTasks.length === 0 ? `
+          <div class="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+            <span>✓</span> Todas las tareas configuradas están al día o en espera de referencia.
+          </div>
+        ` : urgentTasks.slice(0, 3).map(t => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+            <div>
+              <p class="text-xs font-bold">${t.task.name}</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                ${t.remainingKm != null ? `${t.remainingKm >= 0 ? 'Faltan' : 'Excedido'} ${Math.abs(t.remainingKm).toFixed(0)} km` : ''}
+                ${t.remainingDays != null ? ` · ${t.remainingDays >= 0 ? 'Faltan' : 'Venció hace'} ${Math.abs(t.remainingDays)} días` : ''}
+              </p>
+            </div>
+            <span class="px-2 py-1 rounded-lg text-[10px] font-bold ${t.status === 'overdue' ? 'bg-rose-500/20 text-rose-500' : 'bg-amber-500/20 text-amber-500'}">
+              ${t.statusLabel}
+            </span>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- ÚLTIMAS ACTIVIDADES -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-sm">Actividad Reciente</h2>
+          <button onclick="App.setTab('history')" class="text-xs font-semibold text-teal-600 dark:text-teal-400">Todo →</button>
+        </div>
+        ${this.renderTimelineList(v.id, 4)}
+      </div>
+    `;
+  },
+
+  // ==========================================================================
+  // VISTA 2: HISTORIAL CRONOLÓGICO UNIFICADO
+  // ==========================================================================
+  renderHistory(v) {
+    return `
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-extrabold">Historial Cronológico</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Odómetro, combustible, servicios, gastos y averías</p>
+        </div>
+        <button onclick="App.openOdometerForm()" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">+ Odómetro</button>
+      </div>
+      <div class="space-y-2.5">
+        ${this.renderTimelineList(v.id, 100)}
+      </div>
+    `;
+  },
+
+  renderTimelineList(vehicleId, limit = 20) {
+    const events = [];
+
+    for (const f of this.db.fuelEntries.filter(x => x.vehicleId === vehicleId)) {
+      const r = this.db.odometerReadings.find(o => o.id === f.readingId);
+      events.push({
+        date: f.recordedAt,
+        icon: '⛽',
+        title: `Combustible · ${Units.formatVolume(f.volumeL, this.db.settings.volumeUnit)} ${f.isFullTank ? '(Lleno)' : '(Parcial)'}`,
+        subtitle: `${r && r.chassisKm != null ? r.chassisKm.toFixed(1) + ' km' : 'Sin lectura km'} · ${f.stationName || 'Estación no especificada'}`,
+        amount: Units.formatMoney(f.baseMinor, Domain.getActiveVehicle(this.db).baseCurrency)
+      });
+    }
+
+    for (const s of this.db.services.filter(x => x.vehicleId === vehicleId)) {
+      const r = this.db.odometerReadings.find(o => o.id === s.readingId);
+      const items = this.db.serviceItems.filter(i => i.serviceId === s.id);
+      events.push({
+        date: s.performedAt,
+        icon: '🔧',
+        title: `Mantenimiento (${items.length} ítem${items.length === 1 ? '' : 's'})`,
+        subtitle: `${r && r.chassisKm != null ? r.chassisKm.toFixed(1) + ' km' : 'Sin lectura'} · ${s.notes || 'Servicio registrado'}`,
+        amount: ''
+      });
+    }
+
+    for (const e of this.db.expenses.filter(x => x.vehicleId === vehicleId && x.category !== 'fuel')) {
+      events.push({
+        date: e.expenseDate,
+        icon: '💵',
+        title: `Gasto: ${this.translateCategory(e.category)}`,
+        subtitle: e.notes || 'Egreso registrado',
+        amount: `${e.isReturn ? '+' : '-'}${Units.formatMoney(e.baseMinor, e.baseCurrency)}`
+      });
+    }
+
+    for (const r of this.db.odometerReadings.filter(x => x.vehicleId === vehicleId && x.origin === 'manual')) {
+      events.push({
+        date: r.recordedAt,
+        icon: '📟',
+        title: `Lectura Odómetro: ${r.status === 'valid' ? r.chassisKm.toFixed(1) + ' km' : 'Sin lectura'}`,
+        subtitle: r.notes || 'Registro manual',
+        amount: ''
+      });
+    }
+
+    events.sort((a, b) => new Date(b.date) - new Date(a.date));
+    const slice = events.slice(0, limit);
+
+    if (slice.length === 0) {
+      return `<p class="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Aún no hay registros en esta motocicleta.</p>`;
+    }
+
+    return slice.map(ev => `
+      <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-base shrink-0">${ev.icon}</span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold truncate">${ev.title}</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${Units.formatDate(ev.date)} · ${ev.subtitle}</p>
+          </div>
+        </div>
+        ${ev.amount ? `<span class="text-xs font-extrabold shrink-0 text-slate-800 dark:text-slate-200">${ev.amount}</span>` : ''}
+      </div>
+    `).join('');
+  },
+
+  // ==========================================================================
+  // VISTA 3: MANTENIMIENTO PREVENTIVO (RF04 / RN05)
+  // ==========================================================================
+  renderMaintenance(v) {
+    const evaluated = Domain.evaluatePreventiveTasks(this.db, v.id);
+    return `
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-extrabold">Mantenimiento Preventivo</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Intervalos personalizados por km, días o ambos</p>
+        </div>
+        <div class="flex gap-1.5">
+          <button onclick="App.openTaskForm()" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold">+ Tarea</button>
+          <button onclick="App.openServiceForm()" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">+ Servicio</button>
+        </div>
+      </div>
+
+      ${evaluated.length === 0 ? `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 text-center space-y-2">
+          <p class="text-sm font-bold">Catálogo vacío</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Por regla de integridad, MotoSmart no inventa intervalos universales. Crea las tareas de tu manual (aceite, cadena, válvulas, filtro, bujía, frenos).</p>
+          <button onclick="App.openTaskForm()" class="mt-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Crear primera tarea</button>
+        </div>
+      ` : `
+        <div class="space-y-2.5">
+          ${evaluated.map(item => {
+            const badgeColor = item.status === 'overdue'
+              ? 'bg-rose-500/20 text-rose-500'
+              : item.status === 'upcoming'
+              ? 'bg-amber-500/20 text-amber-500'
+              : item.status === 'ok'
+              ? 'bg-emerald-500/20 text-emerald-500'
+              : 'bg-slate-500/20 text-slate-400';
+
+            return `
+              <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="font-bold text-sm">${item.task.name}</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                      Cada ${item.task.intervalKm ? item.task.intervalKm + ' km' : ''} ${item.task.intervalKm && item.task.intervalDays ? 'o' : ''} ${item.task.intervalDays ? item.task.intervalDays + ' días' : ''}
+                      ${item.task.source ? ` · Fuente: ${item.task.source}` : ''}
+                    </p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 ${badgeColor}">${item.statusLabel}</span>
+                </div>
+                <div class="text-xs text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-4 gap-y-1 pt-1 border-t border-slate-100 dark:border-slate-800">
+                  ${item.dueKm != null ? `<span>Próx. km: <b>${item.dueKm.toFixed(0)} km</b> (${item.remainingKm >= 0 ? 'faltan ' + item.remainingKm.toFixed(0) : 'excedido ' + Math.abs(item.remainingKm).toFixed(0)})</span>` : ''}
+                  ${item.dueDateMs != null ? `<span>Próx. fecha: <b>${Units.formatDate(new Date(item.dueDateMs).toISOString())}</b></span>` : ''}
+                  ${item.detail ? `<span>${item.detail}</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    `;
+  },
+
+  // ==========================================================================
+  // VISTA 4: MENÚ "MÁS" (TODOS LOS MÓDULOS DE ESPECIFICACIÓN)
+  // ==========================================================================
+  renderMoreMenu(v) {
+    const modules = [
+      { id: 'garage', icon: '🏍️', title: 'Garaje y Odómetro', desc: 'Motos, cambio de tablero/velocímetro' },
+      { id: 'fuel', icon: '⛽', title: 'Combustible y Consumo', desc: 'Ciclos tanque lleno, costos/km y desvíos' },
+      { id: 'oil', icon: '🛢️', title: 'Control de Aceite', desc: 'SAE/API/JASO, cambios vs rellenos' },
+      { id: 'tires', icon: '🛞', title: 'Llantas y Componentes', desc: 'Desgaste, presión PSI/Bar y vida útil' },
+      { id: 'inventory', icon: '📦', title: 'Repuestos e Inventario', desc: 'Compras por lote, existencias y garantías' },
+      { id: 'repairs', icon: '🩺', title: 'Averías y Diagnóstico', desc: 'Casos correctivos, síntomas y mediciones' },
+      { id: 'finance', icon: '💰', title: 'Finanzas y Presupuesto', desc: 'NIO/USD, categorías y costo operativo/km' },
+      { id: 'trips', icon: '🗺️', title: 'Viajes y Checklist', desc: 'Bitácora de rutas e inspección pre-viaje' },
+      { id: 'documents', icon: '📄', title: 'Documentos y Ficha Técnica', desc: 'Circulación, seguro, specs y mods' },
+      { id: 'suppliers', icon: '🏪', title: 'Talleres y Proveedores', desc: 'Directorio de confianza' },
+      { id: 'backup', icon: '🔐', title: 'Respaldo Cifrado y Ajustes', desc: '.msbak AES-GCM, CSV, unidades y moneda' }
+    ];
+
+    return `
+      <div>
+        <h1 class="text-lg font-extrabold">Módulos MotoSmart</h1>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Gestión completa de ${v.brand} ${v.model}</p>
+      </div>
+      <div class="grid grid-cols-1 gap-2.5">
+        ${modules.map(m => `
+          <button onclick="App.openSubView('${m.id}')" class="flex items-center justify-between p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-teal-500 text-left transition">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg">${m.icon}</span>
+              <div>
+                <p class="font-bold text-sm">${m.title}</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">${m.desc}</p>
+              </div>
+            </div>
+            <span class="text-slate-400 text-sm">→</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  },
+
+  // ==========================================================================
+  // SUBVISTAS ESPECIALIZADAS
+  // ==========================================================================
+  renderSubView(v, view) {
+    const backHeader = (title, actionBtn = '') => `
+      <div class="flex items-center justify-between gap-2 pb-1">
+        <button onclick="App.currentSubView=null;App.render()" class="flex items-center gap-1.5 text-xs font-bold text-teal-600 dark:text-teal-400 py-1.5 px-2.5 rounded-xl bg-teal-500/10">
+          ← Volver
+        </button>
+        <h1 class="font-extrabold text-base truncate flex-1 text-center">${title}</h1>
+        <div class="shrink-0">${actionBtn}</div>
+      </div>
+    `;
+
+    // 1. GARAJE Y SUSTITUCIÓN DE ODÓMETRO (RF01 / RF02)
+    if (view === 'garage') {
+      const instruments = this.db.odometerInstruments.filter(i => i.vehicleId === v.id);
+      return `
+        ${backHeader('Garaje y Tablero', `<button onclick="App.openVehicleForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Moto</button>`)}
+        <div class="space-y-3">
+          <h2 class="text-xs font-bold uppercase text-slate-500">Motocicletas en Garaje</h2>
+          ${this.db.vehicles.map(m => `
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border ${m.id === v.id ? 'border-teal-500' : 'border-slate-200 dark:border-slate-800'} flex items-center justify-between">
+              <div>
+                <p class="font-bold text-sm">${m.brand} ${m.model} ${m.version || ''} (${m.year})</p>
+                <p class="text-xs text-slate-500">Placa: ${m.plate} · Tanque: ${m.tankCapacityL} L · Base: ${m.baseCurrency}</p>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="App.openVehicleForm('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Editar</button>
+                ${m.id !== v.id && m.status === 'active' ? `<button onclick="App.selectVehicle('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold">Usar</button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+
+          <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-sm">Instrumento / Velocímetro (RF02)</h2>
+              <button onclick="App.openInstrumentReplaceForm()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold">Sustituir Tablero</button>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Permite reemplazar un velocímetro dañado manteniendo el kilometraje real acumulado del chasis sin perder historial.</p>
+            ${instruments.map(inst => `
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 text-xs">
+                <div class="flex justify-between font-bold">
+                  <span>${inst.reason}</span>
+                  <span class="${inst.isActive ? 'text-emerald-500' : 'text-slate-400'}">${inst.isActive ? 'Activo' : 'Histórico'}</span>
+                </div>
+                <p class="text-slate-500 mt-0.5">Chasis al instalar: ${inst.chassisKmAtInstall} km · Lectura inicial tablero: ${inst.initialGaugeKm} km</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. COMBUSTIBLE Y RENDIMIENTO (RF03 / RN02)
+    if (view === 'fuel') {
+      const fuel = Domain.computeFuelAnalytics(this.db, v.id);
+      return `
+        ${backHeader('Combustible', `<button onclick="App.openFuelForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Carga</button>`)}
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500">Promedio Agregado</span>
+            <p class="text-lg font-extrabold text-teal-600 dark:text-teal-400 mt-0.5">${Units.formatEfficiency(fuel.avgKmPerL, this.db.settings.efficiencyUnit)}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500">Último Ciclo Válido</span>
+            <p class="text-lg font-extrabold mt-0.5">${fuel.lastValidCycle ? Units.formatEfficiency(fuel.lastValidCycle.kmPerL, this.db.settings.efficiencyUnit) : 'No calculable'}</p>
+          </div>
+        </div>
+
+        <h2 class="text-xs font-bold uppercase text-slate-500 pt-1">Ciclos Evaluados (Tanque Lleno a Lleno)</h2>
+        ${fuel.cycles.length === 0 ? `<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-2xl">Registra al menos dos cargas marcadas como <b>Tanque Lleno</b> con lectura de odómetro válida para calcular el rendimiento exacto.</p>` :
+          fuel.cycles.slice().reverse().map(c => `
+            <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold">${Units.formatDate(c.date)} · ${c.valid ? Units.formatEfficiency(c.kmPerL, this.db.settings.efficiencyUnit) : 'Intervalo Inválido'}</p>
+                <p class="text-[11px] text-slate-500">${c.valid ? `${c.distanceKm.toFixed(1)} km con ${Units.formatVolume(c.liters, this.db.settings.volumeUnit)}` : c.reason}</p>
+              </div>
+              ${c.valid ? `<span class="text-xs font-bold text-teal-600 dark:text-teal-400">${Units.formatMoney(c.costPerKmMinor, v.baseCurrency)}/km</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-500">Omitido</span>`}
+            </div>
+          `).join('')}
+
+        <h2 class="text-xs font-bold uppercase text-slate-500 pt-1">Todas las Cargas (${fuel.entries.length})</h2>
+        ${fuel.entries.slice().reverse().map(e => `
+          <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs">
+            <div>
+              <p class="font-bold">${Units.formatDate(e.recordedAt)} · ${Units.formatVolume(e.volumeL, this.db.settings.volumeUnit)} ${e.isFullTank ? '🟢 Lleno' : '🟡 Parcial'} ${e.isMissedFill ? '⚠️ Previa omitida' : ''}</p>
+              <p class="text-slate-500">${e.reading && e.reading.chassisKm != null ? e.reading.chassisKm.toFixed(1) + ' km' : 'Sin lectura km'} · ${e.fuelType} ${e.stationName ? '· ' + e.stationName : ''}</p>
+            </div>
+            <span class="font-extrabold">${Units.formatMoney(e.baseMinor, v.baseCurrency)}</span>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    // 3. CONTROL DE ACEITE (RF05)
+    if (view === 'oil') {
+      const oils = this.db.oilEvents.filter(o => o.vehicleId === v.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+      return `
+        ${backHeader('Control de Aceite', `<button onclick="App.openOilForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Aceite</button>`)}
+        <p class="text-xs text-slate-500 dark:text-slate-400">RN05: Los <b>cambios completos</b> reinician el contador preventivo; los <b>rellenos</b> se registran sin reiniciar el ciclo.</p>
+        ${oils.length === 0 ? `<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-2xl">Sin eventos de aceite registrados.</p>` :
+          oils.map(o => `
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-sm">${o.brand} ${o.saeGrade} (${o.oilType})</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${o.eventType === 'change' ? 'bg-teal-500/20 text-teal-500' : 'bg-amber-500/20 text-amber-500'}">
+                  ${o.eventType === 'change' ? 'Cambio Completo' : 'Relleno (Top-up)'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">${Units.formatDate(o.date)} · ${o.chassisKm != null ? o.chassisKm.toFixed(1) + ' km' : 'Sin km'} · ${o.volumeL} L · Filtro: ${o.filterReplaced ? 'Sí' : 'No'}</p>
+              ${o.apiSpec || o.jasoSpec ? `<p class="text-[11px] text-slate-400">Normas: ${o.apiSpec || ''} ${o.jasoSpec || ''}</p>` : ''}
+            </div>
+          `).join('')}
+      `;
+    }
+
+    // 4. LLANTAS Y COMPONENTES (RF06 / RN07)
+    if (view === 'tires') {
+      const latest = Domain.getLatestReading(this.db, v.id);
+      const currentKm = latest ? latest.chassisKm : 0;
+      const comps = this.db.componentInstallations.filter(c => c.vehicleId === v.id);
+      return `
+        ${backHeader('Llantas y Componentes', `<button onclick="App.openComponentForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Montar</button>`)}
+        <p class="text-xs text-slate-500 dark:text-slate-400">RN07: Máximo un componente activo por posición física. Vida útil y costo/km calculados por unidad.</p>
+        ${comps.length === 0 ? `<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-2xl">No hay llantas ni componentes montados registrados.</p>` :
+          comps.map(c => {
+            const endKm = c.status === 'active' ? currentKm : (c.removeChassisKm || c.installChassisKm);
+            const lifeKm = Math.max(0, endKm - c.installChassisKm);
+            const costPerKm = (lifeKm > 0 && c.costMinor > 0) ? c.costMinor / lifeKm : null;
+            return `
+              <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <span class="text-[10px] font-bold uppercase text-teal-600 dark:text-teal-400">${this.translatePosition(c.position)}</span>
+                    <h3 class="font-bold text-sm">${c.name} ${c.spec ? '(' + c.spec + ')' : ''}</h3>
+                  </div>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold ${c.status === 'active' ? 'bg-emerald-500/20 text-emerald-500' : 'bg-slate-500/20 text-slate-400'}">
+                    ${c.status === 'active' ? 'Activo' : 'Retirado'}
+                  </span>
+                </div>
+                <div class="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+                  <span>Instalado: ${c.installChassisKm} km</span>
+                  <span>Recorrido: <b>${lifeKm.toFixed(0)} km</b></span>
+                  ${costPerKm != null ? `<span>Costo/km: <b>${Units.formatMoney(costPerKm, v.baseCurrency)}/km</b></span>` : ''}
+                </div>
+                ${c.status === 'active' ? `
+                  <div class="flex gap-2 pt-1">
+                    ${c.position.includes('tire') ? `<button onclick="App.openTireCheckForm('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 text-xs font-semibold">+ Presión / Desgaste</button>` : ''}
+                    <button onclick="App.removeComponent('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-500 text-xs font-semibold">Desmontar</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+      `;
+    }
+
+    // 5. INVENTARIO POR LOTES (RF07 / RN06)
+    if (view === 'inventory') {
+      return `
+        ${backHeader('Inventario por Lotes', `<button onclick="App.openPartPurchaseForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Compra</button>`)}
+        <p class="text-xs text-slate-500 dark:text-slate-400">RN06: Comprar genera gasto único en caja; consumir o instalar descuenta stock sin duplicar el egreso.</p>
+        ${this.db.parts.length === 0 ? `<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-2xl">Sin repuestos o insumos en inventario.</p>` :
+          this.db.parts.map(part => {
+            const batches = this.db.stockBatches.filter(b => b.partId === part.id);
+            const totalStock = batches.reduce((acc, b) => acc + b.remainingQty, 0);
+            return `
+              <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="flex justify-between items-center">
+                  <div>
+                    <h3 class="font-bold text-sm">${part.name}</h3>
+                    <p class="text-[11px] text-slate-500">${part.brand || 'Genérico'} · ${part.partNumber || 'S/N'} · ${part.condition.toUpperCase()}</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${totalStock > 0 ? 'bg-teal-500/15 text-teal-600 dark:text-teal-400' : 'bg-rose-500/15 text-rose-500'}">
+                    Stock: ${totalStock} ${part.unit}
+                  </span>
+                </div>
+                ${totalStock > 0 ? `
+                  <button onclick="App.consumePartStock('${part.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-teal-600 hover:text-white transition">
+                    Registrar salida / uso (sin duplicar gasto)
+                  </button>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+      `;
+    }
+
+    // 6. AVERÍAS Y DIAGNÓSTICO (RF08)
+    if (view === 'repairs') {
+      const cases = this.db.repairCases.filter(r => r.vehicleId === v.id);
+      return `
+        ${backHeader('Averías / Correctivo', `<button onclick="App.openRepairForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Avería</button>`)}
+        ${cases.length === 0 ? `<p class="text-xs text-slate-500 p-4 bg-white dark:bg-slate-900 rounded-2xl">Sin averías o casos correctivos reportados.</p>` :
+          cases.map(c => `
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div class="flex justify-between items-start">
+                <div>
+                  <h3 class="font-bold text-sm">${c.title}</h3>
+                  <p class="text-[11px] text-slate-500">${Units.formatDate(c.openedAt)} · ${c.chassisKm != null ? c.chassisKm + ' km' : 'Sin km'} · Resp: ${c.responsible === 'owner' ? 'Propio' : 'Taller'}</p>
+                </div>
+                <select onchange="App.updateRepairStatus('${c.id}', this.value)" class="text-xs font-bold rounded-lg px-2 py-1 bg-slate-100 dark:bg-slate-800">
+                  <option value="open" ${c.status === 'open' ? 'selected' : ''}>Abierto</option>
+                  <option value="diagnosing" ${c.status === 'diagnosing' ? 'selected' : ''}>En diagnóstico</option>
+                  <option value="repaired" ${c.status === 'repaired' ? 'selected' : ''}>Reparado</option>
+                  <option value="closed" ${c.status === 'closed' ? 'selected' : ''}>Cerrado</option>
+                </select>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300"><b>Síntomas:</b> ${c.symptoms}</p>
+              ${c.diagnosis ? `<p class="text-xs text-slate-600 dark:text-slate-300"><b>Diagnóstico:</b> ${c.diagnosis}</p>` : ''}
+            </div>
+          `).join('')}
+      `;
+    }
+
+    // 7. FINANZAS Y PRESUPUESTOS (RF09 / RN04)
+    if (view === 'finance') {
+      const currentYM = new Date().toISOString().slice(0, 7);
+      const finMonth = Domain.computeFinanceMetrics(this.db, v.id, currentYM);
+      const finTotal = Domain.computeFinanceMetrics(this.db, v.id, null);
+      return `
+        ${backHeader('Finanzas (NIO / USD)', `<button onclick="App.openExpenseForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Gasto</button>`)}
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500">Operativo (${currentYM})</span>
+            <p class="text-base font-extrabold mt-0.5">${Units.formatMoney(finMonth.operatingMinor, v.baseCurrency)}</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <span class="text-[11px] text-slate-500">Operativo Acumulado</span>
+            <p class="text-base font-extrabold mt-0.5">${Units.formatMoney(finTotal.operatingMinor, v.baseCurrency)}</p>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold">Presupuesto Mensual (${currentYM})</p>
+            <p class="text-[11px] text-slate-500">Control de gasto operativo del mes</p>
+          </div>
+          <button onclick="App.openBudgetForm()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Definir</button>
+        </div>
+
+        <h2 class="text-xs font-bold uppercase text-slate-500">Desglose por Categoría (Acumulado)</h2>
+        <div class="space-y-2">
+          ${Object.entries(finTotal.byCategory).length === 0 ? `<p class="text-xs text-slate-500">Sin gastos operativos registrados.</p>` :
+            Object.entries(finTotal.byCategory).map(([cat, minor]) => `
+              <div class="flex justify-between items-center p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+                <span class="font-semibold">${this.translateCategory(cat)}</span>
+                <span class="font-extrabold">${Units.formatMoney(minor, v.baseCurrency)}</span>
+              </div>
+            `).join('')}
+        </div>
+      `;
+    }
+
+    // 8. VIAJES Y CHECKLIST (RF11 / RN09)
+    if (view === 'trips') {
+      const trips = this.db.trips.filter(t => t.vehicleId === v.id);
+      return `
+        ${backHeader('Viajes y Checklist', `<button onclick="App.openTripForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Viaje</button>`)}
+        <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <p class="font-bold text-sm">Checklist Pre-Viaje</p>
+            <p class="text-[11px] text-slate-500">Frenos, luces, presión, niveles y cadena</p>
+          </div>
+          <button onclick="App.openInspectionForm()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold">Inspeccionar</button>
+        </div>
+        <h2 class="text-xs font-bold uppercase text-slate-500">Bitácora de Viajes (RN09: No altera odómetro)</h2>
+        ${trips.length === 0 ? `<p class="text-xs text-slate-500">Sin viajes registrados.</p>` :
+          trips.map(t => `
+            <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+              <div class="flex justify-between font-bold">
+                <span>${t.origin} → ${t.destination}</span>
+                <span>${(t.endKm - t.startKm).toFixed(1)} km</span>
+              </div>
+              <p class="text-slate-500">${Units.formatDate(t.startedAt)} · Motivo: ${t.purpose}</p>
+            </div>
+          `).join('')}
+      `;
+    }
+
+    // 9. DOCUMENTOS Y FICHA TÉCNICA (RF01 / RF08 / RF11)
+    if (view === 'documents') {
+      const docs = this.db.documents.filter(d => d.vehicleId === v.id);
+      const specs = this.db.technicalSpecs.filter(s => s.vehicleId === v.id);
+      return `
+        ${backHeader('Documentos y Ficha', `<button onclick="App.openDocumentForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Doc</button>`)}
+        <h2 class="text-xs font-bold uppercase text-slate-500">Documentos y Vencimientos</h2>
+        ${docs.length === 0 ? `<p class="text-xs text-slate-500">Sin documentos registrados (circulación, seguro, emisión).</p>` :
+          docs.map(d => `
+            <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs">
+              <div>
+                <p class="font-bold">${d.title}</p>
+                <p class="text-slate-500">Ref: ${d.referenceNumber || 'N/A'} · Vence: ${d.expiresAt ? Units.formatDate(d.expiresAt) : 'Sin vencimiento'}</p>
+              </div>
+            </div>
+          `).join('')}
+
+        <div class="flex items-center justify-between pt-2">
+          <h2 class="text-xs font-bold uppercase text-slate-500">Ficha Técnica Verificada (RN09)</h2>
+          <button onclick="App.openSpecForm()" class="text-xs font-bold text-teal-600 dark:text-teal-400">+ Dato Técnico</button>
+        </div>
+        ${specs.length === 0 ? `<p class="text-xs text-slate-500">Registra valores confirmados de tu manual (ej. holgura válvulas, torque, presión) indicando fuente.</p>` :
+          specs.map(s => `
+            <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between text-xs">
+              <span><b>${s.specKey}:</b> ${s.specValue} ${s.unit || ''}</span>
+              <span class="text-slate-400">Fuente: ${s.source}</span>
+            </div>
+          `).join('')}
+      `;
+    }
+
+    // 10. PROVEEDORES Y TALLERES (RF11)
+    if (view === 'suppliers') {
+      return `
+        ${backHeader('Talleres y Proveedores', `<button onclick="App.openSupplierForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold">+ Nuevo</button>`)}
+        ${this.db.suppliers.length === 0 ? `<p class="text-xs text-slate-500">Directorio vacío.</p>` :
+          this.db.suppliers.map(s => `
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
+              <p class="font-bold text-sm">${s.name}</p>
+              <p class="text-slate-500">${s.phone || 'Sin teléfono'} · ${s.address || ''}</p>
+              ${s.notes ? `<p class="text-slate-400 mt-1">${s.notes}</p>` : ''}
+            </div>
+          `).join('')}
+      `;
+    }
+
+    // 11. BANDEJA DE ALERTAS (RF10)
+    if (view === 'alerts') {
+      const alerts = Domain.collectAlerts(this.db, v.id);
+      return `
+        ${backHeader('Bandeja de Alertas')}
+        ${alerts.length === 0 ? `<div class="p-6 text-center text-xs text-slate-500 bg-white dark:bg-slate-900 rounded-2xl">No hay alertas pendientes para ${v.brand} ${v.model}.</div>` :
+          alerts.map(a => `
+            <div class="p-3.5 rounded-2xl border ${a.level === 'danger' ? 'bg-rose-500/10 border-rose-500/40' : 'bg-amber-500/10 border-amber-500/40'}">
+              <p class="text-xs font-extrabold ${a.level === 'danger' ? 'text-rose-500' : 'text-amber-500'}">${a.title}</p>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">${a.subtitle}</p>
+            </div>
+          `).join('')}
+      `;
+    }
+
+    // 12. RESPALDO CIFRADO, REPORTES CSV Y AJUSTES (RF12 / RF13)
+    if (view === 'backup') {
+      return `
+        ${backHeader('Respaldo y Ajustes')}
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 class="font-bold text-sm">Unidades y Preferencias</h2>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label class="block text-slate-500 mb-1">Unidad Volumen</label>
+              <select onchange="App.updateSetting('volumeUnit', this.value)" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold">
+                <option value="L" ${this.db.settings.volumeUnit === 'L' ? 'selected' : ''}>Litros (L)</option>
+                <option value="gal" ${this.db.settings.volumeUnit === 'gal' ? 'selected' : ''}>Galones US (gal)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1">Rendimiento</label>
+              <select onchange="App.updateSetting('efficiencyUnit', this.value)" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold">
+                <option value="km_l" ${this.db.settings.efficiencyUnit === 'km_l' ? 'selected' : ''}>km / L</option>
+                <option value="km_gal" ${this.db.settings.efficiencyUnit === 'km_gal' ? 'selected' : ''}>km / gal US</option>
+                <option value="l_100km" ${this.db.settings.efficiencyUnit === 'l_100km' ? 'selected' : ''}>L / 100 km</option>
+              </select>
+            </div>
+          </div>
+          <div class="text-xs">
+            <label class="block text-slate-500 mb-1">Tasa de cambio referencial (1 USD → NIO)</label>
+            <input type="number" step="0.0001" value="${this.db.settings.defaultExchangeRate}" onchange="App.updateSetting('defaultExchangeRate', parseFloat(this.value)||36.62)"
+              class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold" />
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h2 class="font-bold text-sm">Respaldo Portable Cifrado (.msbak)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cifrado autenticado AES-256-GCM + PBKDF2. Guarda el archivo en Google Drive, Telegram o tu PC para proteger tus datos ante pérdida del teléfono.</p>
+          <p class="text-[11px] text-teal-600 dark:text-teal-400">Último respaldo: ${this.db.settings.lastBackupAt ? Units.formatDate(this.db.settings.lastBackupAt) : 'Nunca realizado'}</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="App.openEncryptedExportModal()" class="p-3 rounded-xl bg-teal-600 text-white text-xs font-bold">Exportar .msbak</button>
+            <button onclick="App.openEncryptedImportModal()" class="p-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Restaurar .msbak</button>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h2 class="font-bold text-sm">Reportes Exportables (RF12)</h2>
+          <button onclick="App.exportCSVReport()" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-600 hover:text-white text-xs font-bold transition">
+            Descargar Reporte CSV de Gastos y Combustible
+          </button>
+        </div>
+      `;
+    }
+    return '';
+  },
+
+  updateSetting(key, value) {
+    this.db.settings[key] = value;
+    this.saveDB();
+    this.toast('Preferencia actualizada', 'success');
+    this.render();
+  },
+
+  // ==========================================================================
+  // MODAL RÁPIDO INTELIGENTE (BOTÓN CENTRAL REGISTRAR)
+  // ==========================================================================
+  openQuickRegister() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    this.openModal('Registro Rápido', `
+      <p class="text-xs text-slate-500 dark:text-slate-400">Última lectura registrada: <b>${latest ? latest.chassisKm.toFixed(1) + ' km' : '0 km'}</b></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="App.openFuelForm()" class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-left space-y-1">
+          <span class="text-xl">⛽</span>
+          <p class="font-bold text-sm">Combustible</p>
+          <p class="text-[11px] text-slate-500">Tanqueo + odómetro</p>
+        </button>
+        <button onclick="App.openOdometerForm()" class="p-4 rounded-2xl bg-teal-500/10 border border-teal-500/30 text-left space-y-1">
+          <span class="text-xl">📟</span>
+          <p class="font-bold text-sm">Odómetro</p>
+          <p class="text-[11px] text-slate-500">Lectura o tablero</p>
+        </button>
+        <button onclick="App.openServiceForm()" class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-left space-y-1">
+          <span class="text-xl">🔧</span>
+          <p class="font-bold text-sm">Preventivo</p>
+          <p class="text-[11px] text-slate-500">Completar tarea</p>
+        </button>
+        <button onclick="App.openOilForm()" class="p-4 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-left space-y-1">
+          <span class="text-xl">🛢️</span>
+          <p class="font-bold text-sm">Aceite</p>
+          <p class="text-[11px] text-slate-500">Cambio o relleno</p>
+        </button>
+        <button onclick="App.openExpenseForm()" class="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-left space-y-1">
+          <span class="text-xl">💵</span>
+          <p class="font-bold text-sm">Gasto</p>
+          <p class="text-[11px] text-slate-500">NIO o USD con tasa</p>
+        </button>
+        <button onclick="App.openRepairForm()" class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-left space-y-1">
+          <span class="text-xl">🩺</span>
+          <p class="font-bold text-sm">Avería</p>
+          <p class="text-[11px] text-slate-500">Falla o diagnóstico</p>
+        </button>
+      </div>
+    `);
+  },
+
+  // ==========================================================================
+  // FORMULARIOS TRANSACCIONALES
+  // ==========================================================================
+  openOdometerForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    this.openModal('Registrar Odómetro', `
+      <form onsubmit="App.submitOdometer(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Fecha y hora</label>
+          <input type="datetime-local" name="recordedAt" value="${Units.todayISO()}" required class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Lectura del tablero actual (km)</label>
+          <input type="number" step="0.1" name="gaugeKm" placeholder="${latest ? latest.gaugeKm : 0}" required class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Notas / Motivo</label>
+          <input type="text" name="notes" placeholder="Ej. Lectura semanal" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Lectura</button>
+      </form>
+    `);
+  },
+
+  submitOdometer(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const recordedAt = fd.get('recordedAt');
+    const gaugeKm = parseFloat(fd.get('gaugeKm'));
+    const chassisKm = Domain.gaugeToChassisKm(this.db, v.id, gaugeKm);
+
+    const check = Domain.validateOdometerEntry(this.db, v.id, recordedAt, chassisKm);
+    if (!check.ok) return this.toast(check.error, 'error');
+
+    const inst = Domain.getActiveInstrument(this.db, v.id);
+    const id = Units.uid();
+    this.db.odometerReadings.push({
+      id,
+      vehicleId: v.id,
+      instrumentId: inst ? inst.id : null,
+      recordedAt,
+      gaugeKm,
+      chassisKm,
+      origin: 'manual',
+      status: 'valid',
+      notes: fd.get('notes') || ''
+    });
+    this.audit('odometer', id, 'create', `Lectura odómetro: ${chassisKm} km`);
+    this.saveDB();
+    this.closeModal();
+    this.toast('Lectura de odómetro guardada', 'success');
+    this.render();
+  },
+
+  openFuelForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    const unitLabel = this.db.settings.volumeUnit === 'gal' ? 'Galones US' : 'Litros';
+    this.openModal('Registrar Combustible', `
+      <form onsubmit="App.submitFuel(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Fecha y hora</label>
+            <input type="datetime-local" name="recordedAt" value="${Units.todayISO()}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Odómetro tablero (km)</label>
+            <input type="number" step="0.1" name="gaugeKm" id="fuelGaugeInput" placeholder="${latest ? latest.gaugeKm : 0}" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
+          <input type="checkbox" name="noOdometer" onchange="document.getElementById('fuelGaugeInput').disabled=this.checked" />
+          <span>Odómetro inoperativo / sin lectura en esta carga</span>
+        </label>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Volumen (${unitLabel})</label>
+            <input type="number" step="0.001" name="volume" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Monto Total (${v.baseCurrency})</label>
+            <input type="number" step="0.01" name="totalAmount" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Tipo Combustible</label>
+            <select name="fuelType" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="Súper">Súper</option>
+              <option value="Regular">Regular</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Estación (Opcional)</label>
+            <input type="text" name="stationName" placeholder="Ej. Uno / Puma" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5 pt-1">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 cursor-pointer">
+            <input type="checkbox" name="isFullTank" checked />
+            <span class="font-semibold">Tanque lleno (cierra/abre ciclo de rendimiento)</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer">
+            <input type="checkbox" name="isMissedFill" />
+            <span>Omití registrar una carga anterior (invalida tramo previo)</span>
+          </label>
+        </div>
+
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Abastecimiento</button>
+      </form>
+    `);
+  },
+
+  submitFuel(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const recordedAt = fd.get('recordedAt');
+    const noOdo = fd.get('noOdometer') === 'on';
+    const volumeL = Units.toLiters(fd.get('volume'), this.db.settings.volumeUnit);
+    const totalMinor = Units.toMinor(fd.get('totalAmount'));
+
+    if (!volumeL || volumeL <= 0) return this.toast('El volumen debe ser mayor a cero', 'error');
+    if (totalMinor < 0) return this.toast('El monto no puede ser negativo', 'error');
+
+    let chassisKm = null;
+    let gaugeKm = null;
+    if (!noOdo) {
+      gaugeKm = parseFloat(fd.get('gaugeKm'));
+      if (isNaN(gaugeKm)) return this.toast('Ingresa el odómetro o marca sin lectura', 'error');
+      chassisKm = Domain.gaugeToChassisKm(this.db, v.id, gaugeKm);
+      const check = Domain.validateOdometerEntry(this.db, v.id, recordedAt, chassisKm);
+      if (!check.ok) return this.toast(check.error, 'error');
+    }
+
+    const inst = Domain.getActiveInstrument(this.db, v.id);
+    const readingId = Units.uid();
+    const expenseId = Units.uid();
+    const fuelId = Units.uid();
+
+    this.db.odometerReadings.push({
+      id: readingId,
+      vehicleId: v.id,
+      instrumentId: inst ? inst.id : null,
+      recordedAt,
+      gaugeKm,
+      chassisKm,
+      origin: 'fuel',
+      status: noOdo ? 'no_reading' : 'valid',
+      notes: 'Carga de combustible'
+    });
+
+    this.db.expenses.push({
+      id: expenseId,
+      vehicleId: v.id,
+      expenseDate: recordedAt,
+      category: 'fuel',
+      originalMinor: totalMinor,
+      originalCurrency: v.baseCurrency,
+      exchangeRate: 1,
+      baseMinor: totalMinor,
+      baseCurrency: v.baseCurrency,
+      isReturn: false,
+      notes: `Combustible ${volumeL.toFixed(2)} L`
+    });
+
+    this.db.fuelEntries.push({
+      id: fuelId,
+      vehicleId: v.id,
+      readingId,
+      expenseId,
+      recordedAt,
+      volumeL,
+      totalMinor,
+      baseMinor: totalMinor,
+      currency: v.baseCurrency,
+      fuelType: fd.get('fuelType'),
+      stationName: fd.get('stationName') || '',
+      isFullTank: fd.get('isFullTank') === 'on',
+      isMissedFill: fd.get('isMissedFill') === 'on'
+    });
+
+    this.audit('fuel', fuelId, 'create', `Combustible ${volumeL.toFixed(2)} L`);
+    this.saveDB();
+    this.closeModal();
+    this.toast('Combustible registrado correctamente', 'success');
+    this.render();
+  },
+
+  openTaskForm() {
+    this.openModal('Nueva Tarea Preventiva (RF04)', `
+      <form onsubmit="App.submitTask(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Nombre de tarea</label>
+          <input type="text" name="name" placeholder="Ej. Cambio de aceite motor / Ajuste cadena" required class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Intervalo (km) opcional</label>
+            <input type="number" step="1" name="intervalKm" placeholder="Ej. 2000" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Intervalo (días) opcional</label>
+            <input type="number" step="1" name="intervalDays" placeholder="Ej. 90" class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Fuente del intervalo (Manual / Taller)</label>
+          <input type="text" name="source" placeholder="Ej. Manual de propietario Yamaha pág. 6-3" required class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Tarea</button>
+      </form>
+    `);
+  },
+
+  submitTask(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const intervalKm = parseFloat(fd.get('intervalKm')) || null;
+    const intervalDays = parseInt(fd.get('intervalDays'), 10) || null;
+    if (!intervalKm && !intervalDays) {
+      return this.toast('Define al menos un intervalo en km o en días', 'error');
+    }
+    this.db.serviceTasks.push({
+      id: Units.uid(),
+      vehicleId: v.id,
+      name: fd.get('name'),
+      intervalKm,
+      intervalDays,
+      source: fd.get('source'),
+      isActive: true
+    });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Tarea preventiva añadida', 'success');
+    this.render();
+  },
+
+  openServiceForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    const tasks = this.db.serviceTasks.filter(t => t.vehicleId === v.id && t.isActive);
+    this.openModal('Registrar Servicio Preventivo', `
+      <form onsubmit="App.submitService(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Fecha</label>
+            <input type="datetime-local" name="performedAt" value="${Units.todayISO()}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Odómetro tablero (km)</label>
+            <input type="number" step="0.1" name="gaugeKm" value="${latest ? latest.gaugeKm : 0}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Tareas completadas en este servicio</label>
+          ${tasks.length === 0 ? `<p class="text-slate-500">Primero crea tareas en la pestaña Preventivo.</p>` :
+            `<div class="space-y-1.5 max-h-40 overflow-y-auto">
+              ${tasks.map(t => `
+                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+                  <input type="checkbox" name="taskIds" value="${t.id}" />
+                  <span class="font-semibold">${t.name}</span>
+                </label>
+              `).join('')}
+            </div>`}
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Mano de obra (${v.baseCurrency})</label>
+          <input type="number" step="0.01" name="laborAmount" value="0" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Notas</label>
+          <input type="text" name="notes" placeholder="Observaciones del servicio" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Completar Servicio</button>
+      </form>
+    `);
+  },
+
+  submitService(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const performedAt = fd.get('performedAt');
+    const gaugeKm = parseFloat(fd.get('gaugeKm'));
+    const chassisKm = Domain.gaugeToChassisKm(this.db, v.id, gaugeKm);
+
+    const check = Domain.validateOdometerEntry(this.db, v.id, performedAt, chassisKm);
+    if (!check.ok) return this.toast(check.error, 'error');
+
+    const inst = Domain.getActiveInstrument(this.db, v.id);
+    const readingId = Units.uid();
+    const serviceId = Units.uid();
+
+    this.db.odometerReadings.push({
+      id: readingId, vehicleId: v.id, instrumentId: inst ? inst.id : null,
+      recordedAt: performedAt, gaugeKm, chassisKm, origin: 'service', status: 'valid', notes: 'Servicio preventivo'
+    });
+
+    this.db.services.push({
+      id: serviceId, vehicleId: v.id, readingId, performedAt, notes: fd.get('notes') || ''
+    });
+
+    const selectedTasks = fd.getAll('taskIds');
+    for (const tId of selectedTasks) {
+      this.db.serviceItems.push({
+        id: Units.uid(), serviceId, taskId: tId, actionType: 'completed'
+      });
+    }
+
+    const laborMinor = Units.toMinor(fd.get('laborAmount'));
+    if (laborMinor > 0) {
+      this.db.expenses.push({
+        id: Units.uid(), vehicleId: v.id, expenseDate: performedAt, category: 'maintenance_labor',
+        originalMinor: laborMinor, originalCurrency: v.baseCurrency, exchangeRate: 1,
+        baseMinor: laborMinor, baseCurrency: v.baseCurrency, isReturn: false, notes: 'Mano de obra servicio preventivo'
+      });
+    }
+
+    this.saveDB();
+    this.closeModal();
+    this.toast('Servicio registrado y contadores actualizados', 'success');
+    this.render();
+  },
+
+  openOilForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    const oilTasks = this.db.serviceTasks.filter(t => t.vehicleId === v.id && t.isActive);
+    this.openModal('Registrar Aceite (RF05)', `
+      <form onsubmit="App.submitOil(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Tipo de evento</label>
+            <select name="eventType" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+              <option value="change">Cambio completo (Reinicia)</option>
+              <option value="top_up">Relleno (No reinicia)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Odómetro tablero (km)</label>
+            <input type="number" step="0.1" name="gaugeKm" value="${latest ? latest.gaugeKm : 0}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Marca</label>
+            <input type="text" name="brand" placeholder="Ej. Yamalube / Motul" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Viscosidad SAE</label>
+            <input type="text" name="saeGrade" placeholder="Ej. 20W-50 / 10W-40" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Base</label>
+            <select name="oilType" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="Mineral">Mineral</option>
+              <option value="Semisintético">Semisintético</option>
+              <option value="Sintético">Sintético</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">JASO / API</label>
+            <input type="text" name="jasoSpec" placeholder="MA2 / SL" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Volumen (L)</label>
+            <input type="number" step="0.05" name="volumeL" value="1.0" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+        ${oilTasks.length > 0 ? `
+          <div>
+            <label class="block font-semibold mb-1">Vincular a tarea preventiva (si es cambio)</label>
+            <select name="linkedTaskId" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="">-- Ninguna --</option>
+              ${oilTasks.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}
+            </select>
+          </div>
+        ` : ''}
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <input type="checkbox" name="filterReplaced" />
+          <span>Se reemplazó filtro de aceite</span>
+        </label>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Registro de Aceite</button>
+      </form>
+    `);
+  },
+
+  submitOil(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const now = Units.todayISO();
+    const gaugeKm = parseFloat(fd.get('gaugeKm'));
+    const chassisKm = Domain.gaugeToChassisKm(this.db, v.id, gaugeKm);
+    const check = Domain.validateOdometerEntry(this.db, v.id, now, chassisKm);
+    if (!check.ok) return this.toast(check.error, 'error');
+
+    const eventType = fd.get('eventType');
+    const inst = Domain.getActiveInstrument(this.db, v.id);
+    const readingId = Units.uid();
+    const serviceId = Units.uid();
+
+    this.db.odometerReadings.push({
+      id: readingId, vehicleId: v.id, instrumentId: inst ? inst.id : null,
+      recordedAt: now, gaugeKm, chassisKm, origin: 'service', status: 'valid', notes: 'Evento de aceite'
+    });
+    this.db.services.push({ id: serviceId, vehicleId: v.id, readingId, performedAt: now, notes: `Aceite ${fd.get('brand')}` });
+
+    const linkedTaskId = fd.get('linkedTaskId');
+    if (linkedTaskId) {
+      this.db.serviceItems.push({
+        id: Units.uid(),
+        serviceId,
+        taskId: linkedTaskId,
+        actionType: eventType === 'change' ? 'completed' : 'top_up' // RN05: top_up no reinicia
+      });
+    }
+
+    this.db.oilEvents.push({
+      id: Units.uid(),
+      vehicleId: v.id,
+      date: now,
+      chassisKm,
+      eventType,
+      brand: fd.get('brand'),
+      saeGrade: fd.get('saeGrade'),
+      oilType: fd.get('oilType'),
+      jasoSpec: fd.get('jasoSpec') || '',
+      volumeL: parseFloat(fd.get('volumeL')),
+      filterReplaced: fd.get('filterReplaced') === 'on'
+    });
+
+    this.saveDB();
+    this.closeModal();
+    this.toast('Evento de aceite registrado', 'success');
+    this.render();
+  },
+
+  openExpenseForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    this.openModal('Registrar Gasto (NIO / USD)', `
+      <form onsubmit="App.submitExpense(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Fecha</label>
+            <input type="datetime-local" name="expenseDate" value="${Units.todayISO()}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Categoría</label>
+            <select name="category" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="parts">Repuestos</option>
+              <option value="maintenance_labor">Mano de obra</option>
+              <option value="tires">Llantas</option>
+              <option value="accessories">Accesorios</option>
+              <option value="documents">Documentación</option>
+              <option value="insurance">Seguro</option>
+              <option value="acquisition">Adquisición moto (excluido operativo)</option>
+              <option value="other">Otro</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Moneda</label>
+            <select name="currency" id="expCurrencySelect" onchange="document.getElementById('expRateWrap').style.display = this.value !== '${v.baseCurrency}' ? 'block' : 'none'" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+              <option value="NIO" ${v.baseCurrency === 'NIO' ? 'selected' : ''}>NIO (C$)</option>
+              <option value="USD" ${v.baseCurrency === 'USD' ? 'selected' : ''}>USD ($)</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block font-semibold mb-1">Importe</label>
+            <input type="number" step="0.01" name="amount" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+        <div id="expRateWrap" style="display:none">
+          <label class="block font-semibold mb-1">Tipo de cambio histórico aplicado (1 USD → NIO)</label>
+          <input type="number" step="0.0001" name="exchangeRate" value="${this.db.settings.defaultExchangeRate}" class="w-full p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 font-bold" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Descripción / Nota</label>
+          <input type="text" name="notes" placeholder="Detalle del gasto" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Gasto</button>
+      </form>
+    `);
+  },
+
+  submitExpense(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const currency = fd.get('currency');
+    const originalMinor = Units.toMinor(fd.get('amount'));
+    const rate = parseFloat(fd.get('exchangeRate')) || 1;
+
+    let baseMinor = originalMinor;
+    if (currency !== v.baseCurrency) {
+      baseMinor = currency === 'USD' ? Math.round(originalMinor * rate) : Math.round(originalMinor / rate);
+    }
+
+    this.db.expenses.push({
+      id: Units.uid(),
+      vehicleId: v.id,
+      expenseDate: fd.get('expenseDate'),
+      category: fd.get('category'),
+      originalMinor,
+      originalCurrency: currency,
+      exchangeRate: currency === v.baseCurrency ? 1 : rate,
+      baseMinor,
+      baseCurrency: v.baseCurrency,
+      isReturn: false,
+      notes: fd.get('notes')
+    });
+
+    this.saveDB();
+    this.closeModal();
+    this.toast('Gasto registrado', 'success');
+    this.render();
+  },
+
+  openPartPurchaseForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    this.openModal('Comprar Repuesto / Insumo (RN06)', `
+      <form onsubmit="App.submitPartPurchase(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Nombre del repuesto o insumo</label>
+          <input type="text" name="name" placeholder="Ej. Filtro de aceite / Pastillas freno del." required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Marca</label>
+            <input type="text" name="brand" placeholder="Yamaha / NGK" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Condición</label>
+            <select name="condition" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="oem">Original (OEM)</option>
+              <option value="aftermarket">Alternativo</option>
+              <option value="used">Usado</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Cantidad</label>
+            <input type="number" step="0.1" name="qty" value="1" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Unidad</label>
+            <select name="unit" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="unid">Unidad</option>
+              <option value="L">Litros</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Costo Total (${v.baseCurrency})</label>
+            <input type="number" step="0.01" name="totalCost" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Registrar Compra e Ingresar Stock</button>
+      </form>
+    `);
+  },
+
+  submitPartPurchase(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const qty = parseFloat(fd.get('qty'));
+    const totalMinor = Units.toMinor(fd.get('totalCost'));
+    if (qty <= 0) return this.toast('Cantidad inválida', 'error');
+
+    const now = Units.todayISO();
+    const partId = Units.uid();
+    const expenseId = Units.uid();
+    const batchId = Units.uid();
+
+    this.db.parts.push({
+      id: partId, name: fd.get('name'), brand: fd.get('brand') || '', condition: fd.get('condition'), unit: fd.get('unit')
+    });
+
+    // RN06: Gasto único en finanzas al comprar
+    this.db.expenses.push({
+      id: expenseId, vehicleId: v.id, expenseDate: now, category: 'parts',
+      originalMinor: totalMinor, originalCurrency: v.baseCurrency, exchangeRate: 1,
+      baseMinor: totalMinor, baseCurrency: v.baseCurrency, isReturn: false, notes: `Compra inventario: ${fd.get('name')} (x${qty})`
+    });
+
+    this.db.stockBatches.push({
+      id: batchId, partId, expenseId, purchasedAt: now, initialQty: qty, remainingQty: qty,
+      unitCostMinor: Math.round(totalMinor / qty), currency: v.baseCurrency
+    });
+
+    this.saveDB();
+    this.closeModal();
+    this.toast('Compra registrada y stock añadido sin duplicidad', 'success');
+    this.render();
+  },
+
+  consumePartStock(partId) {
+    const batch = this.db.stockBatches.find(b => b.partId === partId && b.remainingQty > 0);
+    if (!batch) return this.toast('Sin existencias disponibles', 'error');
+    batch.remainingQty = Math.max(0, batch.remainingQty - 1);
+    this.audit('inventory', partId, 'consume', 'Salida de 1 unidad de inventario (sin gasto duplicado)');
+    this.saveDB();
+    this.toast('1 unidad descontada del stock (sin duplicar egreso)', 'success');
+    this.render();
+  },
+
+  openComponentForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    this.openModal('Montar Llanta / Componente (RN07)', `
+      <form onsubmit="App.submitComponent(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Posición física</label>
+          <select name="position" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold">
+            <option value="front_tire">Llanta Delantera</option>
+            <option value="rear_tire">Llanta Trasera</option>
+            <option value="chain_kit">Kit de Arrastre</option>
+            <option value="battery">Batería</option>
+            <option value="spark_plug">Bujía</option>
+            <option value="other">Otro componente</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Marca / Modelo</label>
+          <input type="text" name="name" placeholder="Ej. Pirelli City Demon / Michelin Pilot" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Medida / Especificación</label>
+            <input type="text" name="spec" placeholder="Ej. 100/90-17" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Km chasis al instalar</label>
+            <input type="number" step="0.1" name="installChassisKm" value="${latest ? latest.chassisKm : 0}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Costo de adquisición (${v.baseCurrency})</label>
+          <input type="number" step="0.01" name="cost" value="0" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Instalar Componente</button>
+      </form>
+    `);
+  },
+
+  submitComponent(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const position = fd.get('position');
+
+    // RN07: Una posición física no puede tener dos componentes activos simultáneamente
+    if (position !== 'other') {
+      const existing = this.db.componentInstallations.find(c => c.vehicleId === v.id && c.position === position && c.status === 'active');
+      if (existing) {
+        return this.toast(`Ya existe un componente activo en ${this.translatePosition(position)}. Desmóntalo primero.`, 'error');
+      }
+    }
+
+    this.db.componentInstallations.push({
+      id: Units.uid(),
+      vehicleId: v.id,
+      position,
+      name: fd.get('name'),
+      spec: fd.get('spec') || '',
+      installChassisKm: parseFloat(fd.get('installChassisKm')),
+      costMinor: Units.toMinor(fd.get('cost')),
+      status: 'active',
+      installedAt: Units.todayISO()
+    });
+
+    this.saveDB();
+    this.closeModal();
+    this.toast('Componente instalado', 'success');
+    this.render();
+  },
+
+  removeComponent(id) {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    const comp = this.db.componentInstallations.find(c => c.id === id);
+    if (!comp) return;
+    comp.status = 'removed';
+    comp.removeChassisKm = latest ? latest.chassisKm : comp.installChassisKm;
+    comp.removedAt = Units.todayISO();
+    this.saveDB();
+    this.toast('Componente desmontado y vida útil cerrada', 'success');
+    this.render();
+  },
+
+  openTireCheckForm(installationId) {
+    this.openModal('Inspección de Llanta (RF06)', `
+      <form onsubmit="App.submitTireCheck(event, '${installationId}')" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Presión</label>
+            <input type="number" step="0.5" name="pressure" placeholder="28" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Unidad</label>
+            <select name="unit" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="PSI">PSI</option>
+              <option value="Bar">Bar</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Observación / Desgaste / Pinchazo</label>
+          <input type="text" name="notes" placeholder="Ej. Presión calibrada, banda en buen estado" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Inspección</button>
+      </form>
+    `);
+  },
+
+  submitTireCheck(ev, installationId) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    this.db.tireChecks.push({
+      id: Units.uid(), installationId, checkedAt: Units.todayISO(),
+      pressure: parseFloat(fd.get('pressure')), unit: fd.get('unit'), notes: fd.get('notes') || ''
+    });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Inspección de llanta guardada', 'success');
+  },
+
+  openRepairForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    this.openModal('Reportar Avería (RF08)', `
+      <form onsubmit="App.submitRepair(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Título de la falla</label>
+          <input type="text" name="title" placeholder="Ej. Tironeo en baja / Fuga retén" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Síntomas observados</label>
+          <textarea name="symptoms" rows="2" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"></textarea>
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Diagnóstico / Mediciones</label>
+          <input type="text" name="diagnosis" placeholder="Opcional" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold mb-1">Responsable</label>
+            <select name="responsible" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="owner">Propio</option>
+              <option value="workshop">Taller</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Km Chasis</label>
+            <input type="number" step="0.1" name="chassisKm" value="${latest ? latest.chassisKm : 0}" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+          </div>
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Abrir Caso de Avería</button>
+      </form>
+    `);
+  },
+
+  submitRepair(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    this.db.repairCases.push({
+      id: Units.uid(), vehicleId: v.id, title: fd.get('title'), symptoms: fd.get('symptoms'),
+      diagnosis: fd.get('diagnosis') || '', responsible: fd.get('responsible'),
+      chassisKm: parseFloat(fd.get('chassisKm')), status: 'open', openedAt: Units.todayISO()
+    });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Caso de avería registrado', 'success');
+    this.render();
+  },
+
+  updateRepairStatus(id, status) {
+    const c = this.db.repairCases.find(x => x.id === id);
+    if (c) { c.status = status; this.saveDB(); this.toast('Estado actualizado', 'success'); }
+  },
+
+  openVehicleForm(editId = null) {
+    const m = editId ? this.db.vehicles.find(x => x.id === editId) : null;
+    this.openModal(m ? 'Editar Motocicleta' : 'Nueva Motocicleta', `
+      <form onsubmit="App.submitVehicle(event, '${editId || ''}')" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-1">Marca</label><input type="text" name="brand" value="${m ? m.brand : ''}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div><label class="block font-semibold mb-1">Modelo</label><input type="text" name="model" value="${m ? m.model : ''}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold mb-1">Versión</label><input type="text" name="version" value="${m ? m.version : ''}" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div><label class="block font-semibold mb-1">Año</label><input type="number" name="year" value="${m ? m.year : 2024}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div><label class="block font-semibold mb-1">Placa</label><input type="text" name="plate" value="${m ? m.plate : ''}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-1">Tanque (Litros)</label><input type="number" step="0.1" name="tankCapacityL" value="${m ? m.tankCapacityL : 14}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div>
+            <label class="block font-semibold mb-1">Moneda Base</label>
+            <select name="baseCurrency" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800">
+              <option value="NIO" ${!m || m.baseCurrency === 'NIO' ? 'selected' : ''}>NIO (Córdobas)</option>
+              <option value="USD" ${m && m.baseCurrency === 'USD' ? 'selected' : ''}>USD (Dólares)</option>
+            </select>
+          </div>
+        </div>
+        ${!m ? `<div><label class="block font-semibold mb-1">Odómetro inicial (km)</label><input type="number" step="0.1" name="initialKm" value="0" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>` : ''}
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Motocicleta</button>
+      </form>
+    `);
+  },
+
+  submitVehicle(ev, editId) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const now = new Date().toISOString();
+    if (editId) {
+      const m = this.db.vehicles.find(x => x.id === editId);
+      m.brand = fd.get('brand'); m.model = fd.get('model'); m.version = fd.get('version');
+      m.year = parseInt(fd.get('year'), 10); m.plate = fd.get('plate');
+      m.tankCapacityL = parseFloat(fd.get('tankCapacityL')); m.baseCurrency = fd.get('baseCurrency');
+      m.updatedAt = now;
+    } else {
+      const vId = Units.uid();
+      const instId = Units.uid();
+      const initKm = parseFloat(fd.get('initialKm')) || 0;
+      this.db.vehicles.push({
+        id: vId, brand: fd.get('brand'), model: fd.get('model'), version: fd.get('version'),
+        year: parseInt(fd.get('year'), 10), plate: fd.get('plate'), tankCapacityL: parseFloat(fd.get('tankCapacityL')),
+        baseCurrency: fd.get('baseCurrency'), initialOdometerKm: initKm, status: 'active', createdAt: now, updatedAt: now
+      });
+      this.db.odometerInstruments.push({
+        id: instId, vehicleId: vId, installedAt: now, chassisKmAtInstall: initKm, initialGaugeKm: initKm,
+        reason: 'Instrumento original', isActive: true
+      });
+      this.db.odometerReadings.push({
+        id: Units.uid(), vehicleId: vId, instrumentId: instId, recordedAt: now,
+        gaugeKm: initKm, chassisKm: initKm, origin: 'manual', status: 'valid', notes: 'Lectura inicial'
+      });
+      this.db.activeVehicleId = vId;
+    }
+    this.saveDB();
+    this.closeModal();
+    this.toast('Motocicleta guardada', 'success');
+    this.render();
+  },
+
+  openInstrumentReplaceForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    this.openModal('Sustitución de Odómetro / Tablero (RF02)', `
+      <form onsubmit="App.submitInstrumentReplace(event)" class="space-y-3 text-xs">
+        <p class="text-slate-500">Registra el reemplazo del velocímetro preservando el kilometraje acumulado real del chasis.</p>
+        <div>
+          <label class="block font-semibold mb-1">Km reales acumulados del chasis al cambiar</label>
+          <input type="number" step="0.1" name="chassisKm" value="${latest ? latest.chassisKm : 0}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Lectura inicial que marca el tablero nuevo (km)</label>
+          <input type="number" step="0.1" name="newGaugeKm" value="0" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Motivo de sustitución</label>
+          <input type="text" name="reason" placeholder="Ej. Reemplazo tablero dañado" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-amber-600 text-white font-bold text-sm">Aplicar Cambio de Instrumento</button>
+      </form>
+    `);
+  },
+
+  submitInstrumentReplace(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const now = new Date().toISOString();
+    const chassisKm = parseFloat(fd.get('chassisKm'));
+    const newGaugeKm = parseFloat(fd.get('newGaugeKm'));
+
+    this.db.odometerInstruments.filter(i => i.vehicleId === v.id).forEach(i => i.isActive = false);
+    const newId = Units.uid();
+    this.db.odometerInstruments.push({
+      id: newId, vehicleId: v.id, installedAt: now,
+      chassisKmAtInstall: chassisKm, initialGaugeKm: newGaugeKm,
+      reason: fd.get('reason'), isActive: true
+    });
+    this.db.odometerReadings.push({
+      id: Units.uid(), vehicleId: v.id, instrumentId: newId, recordedAt: now,
+      gaugeKm: newGaugeKm, chassisKm, origin: 'correction', status: 'valid',
+      notes: `Sustitución de tablero: ${fd.get('reason')}`
+    });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Instrumento sustituido con compensación exacta', 'success');
+    this.render();
+  },
+
+  openBudgetForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const currentYM = new Date().toISOString().slice(0, 7);
+    this.openModal('Presupuesto Mensual', `
+      <form onsubmit="App.submitBudget(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Mes (${currentYM})</label>
+          <input type="month" name="yearMonth" value="${currentYM}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Límite mensual (${v.baseCurrency})</label>
+          <input type="number" step="0.01" name="limit" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Presupuesto</button>
+      </form>
+    `);
+  },
+
+  submitBudget(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const ym = fd.get('yearMonth');
+    this.db.budgets = this.db.budgets.filter(b => !(b.vehicleId === v.id && b.yearMonth === ym));
+    this.db.budgets.push({ id: Units.uid(), vehicleId: v.id, yearMonth: ym, limitMinor: Units.toMinor(fd.get('limit')), currency: v.baseCurrency });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Presupuesto guardado', 'success');
+    this.render();
+  },
+
+  openTripForm() {
+    const v = Domain.getActiveVehicle(this.db);
+    const latest = Domain.getLatestReading(this.db, v.id);
+    this.openModal('Registrar Viaje (RN09)', `
+      <form onsubmit="App.submitTrip(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-1">Origen</label><input type="text" name="origin" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div><label class="block font-semibold mb-1">Destino</label><input type="text" name="destination" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-1">Km Inicial</label><input type="number" step="0.1" name="startKm" value="${latest ? latest.chassisKm : 0}" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div><label class="block font-semibold mb-1">Km Final</label><input type="number" step="0.1" name="endKm" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        </div>
+        <div><label class="block font-semibold mb-1">Motivo</label><input type="text" name="purpose" placeholder="Trabajo / Paseo / Diligencia" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Viaje</button>
+      </form>
+    `);
+  },
+
+  submitTrip(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    const startKm = parseFloat(fd.get('startKm'));
+    const endKm = parseFloat(fd.get('endKm'));
+    if (endKm < startKm) return this.toast('El km final no puede ser menor al inicial', 'error');
+    this.db.trips.push({
+      id: Units.uid(), vehicleId: v.id, startedAt: Units.todayISO(),
+      origin: fd.get('origin'), destination: fd.get('destination'), purpose: fd.get('purpose'), startKm, endKm
+    });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Viaje registrado (sin alterar odómetro)', 'success');
+    this.render();
+  },
+
+  openInspectionForm() {
+    this.openModal('Checklist Pre-Viaje (RF11)', `
+      <form onsubmit="App.submitInspection(event)" class="space-y-2.5 text-xs">
+        ${['Frenos delantero y trasero', 'Luces (alta, baja, stop, direccionales)', 'Presión y labrado de llantas', 'Nivel de aceite y líquido de frenos', 'Tensión y lubricación de cadena'].map((item, idx) => `
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-100 dark:bg-slate-800">
+            <input type="checkbox" name="chk_${idx}" checked />
+            <span class="font-semibold">${item}</span>
+          </label>
+        `).join('')}
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Inspección</button>
+      </form>
+    `);
+  },
+
+  submitInspection(ev) {
+    ev.preventDefault();
+    const v = Domain.getActiveVehicle(this.db);
+    this.db.inspections.push({ id: Units.uid(), vehicleId: v.id, inspectedAt: Units.todayISO(), overallStatus: 'pass' });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Checklist de inspección registrado', 'success');
+  },
+
+  openDocumentForm() {
+    this.openModal('Registrar Documento (RF11)', `
+      <form onsubmit="App.submitDocument(event)" class="space-y-3 text-xs">
+        <div><label class="block font-semibold mb-1">Tipo / Título</label><input type="text" name="title" placeholder="Ej. Seguro Obligatorio / Circulación" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <div><label class="block font-semibold mb-1">Número de póliza / referencia</label><input type="text" name="ref" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <div><label class="block font-semibold mb-1">Fecha de vencimiento</label><input type="date" name="expiresAt" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Documento</button>
+      </form>
+    `);
+  },
+
+  submitDocument(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    this.db.documents.push({ id: Units.uid(), vehicleId: v.id, title: fd.get('title'), referenceNumber: fd.get('ref'), expiresAt: fd.get('expiresAt') || null });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Documento guardado', 'success');
+    this.render();
+  },
+
+  openSpecForm() {
+    this.openModal('Dato de Ficha Técnica (RN09)', `
+      <form onsubmit="App.submitSpec(event)" class="space-y-3 text-xs">
+        <div><label class="block font-semibold mb-1">Parámetro</label><input type="text" name="key" placeholder="Ej. Holgura válvula admisión / Presión delantera" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block font-semibold mb-1">Valor</label><input type="text" name="val" placeholder="0.08 - 0.12" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+          <div><label class="block font-semibold mb-1">Unidad</label><input type="text" name="unit" placeholder="mm / PSI" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        </div>
+        <div><label class="block font-semibold mb-1">Fuente confirmada</label><input type="text" name="source" placeholder="Manual de servicio Yamaha" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar Especificación</button>
+      </form>
+    `);
+  },
+
+  submitSpec(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const v = Domain.getActiveVehicle(this.db);
+    this.db.technicalSpecs.push({ id: Units.uid(), vehicleId: v.id, specKey: fd.get('key'), specValue: fd.get('val'), unit: fd.get('unit'), source: fd.get('source') });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Dato técnico guardado', 'success');
+    this.render();
+  },
+
+  openSupplierForm() {
+    this.openModal('Nuevo Taller / Proveedor', `
+      <form onsubmit="App.submitSupplier(event)" class="space-y-3 text-xs">
+        <div><label class="block font-semibold mb-1">Nombre</label><input type="text" name="name" required class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <div><label class="block font-semibold mb-1">Teléfono</label><input type="text" name="phone" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <div><label class="block font-semibold mb-1">Dirección / Notas</label><input type="text" name="address" class="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800"/></div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Guardar</button>
+      </form>
+    `);
+  },
+
+  submitSupplier(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    this.db.suppliers.push({ id: Units.uid(), name: fd.get('name'), phone: fd.get('phone'), address: fd.get('address') });
+    this.saveDB();
+    this.closeModal();
+    this.toast('Proveedor guardado', 'success');
+    this.render();
+  },
+
+  // ==========================================================================
+  // RESPALDOS CIFRADOS (.msbak) Y EXPORTACIÓN CSV
+  // ==========================================================================
+  openEncryptedExportModal() {
+    this.openModal('Exportar Respaldo Cifrado (.msbak)', `
+      <form onsubmit="App.executeEncryptedExport(event)" class="space-y-3 text-xs">
+        <p class="text-slate-500">El archivo se cifrará con AES-256-GCM usando tu contraseña. No la olvides: sin ella es imposible descifrar el respaldo.</p>
+        <div>
+          <label class="block font-semibold mb-1">Contraseña de cifrado (mín. 6 caracteres)</label>
+          <input type="password" name="pwd" minlength="6" required class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Cifrar y Descargar .msbak</button>
+      </form>
+    `);
+  },
+
+  async executeEncryptedExport(ev) {
+    ev.preventDefault();
+    const pwd = new FormData(ev.target).get('pwd');
+    try {
+      this.db.settings.lastBackupAt = new Date().toISOString();
+      this.saveDB();
+      const blob = await CryptoBackup.encryptDatabase(this.db, pwd);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `MotoSmart_${new Date().toISOString().slice(0, 10)}.msbak`;
+      a.click();
+      this.closeModal();
+      this.toast('Respaldo .msbak generado correctamente', 'success');
+      this.render();
+    } catch (e) {
+      this.toast('Error al cifrar respaldo: ' + e.message, 'error');
+    }
+  },
+
+  openEncryptedImportModal() {
+    this.openModal('Restaurar Respaldo (.msbak)', `
+      <form onsubmit="App.executeEncryptedImport(event)" class="space-y-3 text-xs">
+        <p class="text-amber-500 font-semibold">La restauración validará el archivo antes de reemplazar los datos actuales.</p>
+        <div>
+          <label class="block font-semibold mb-1">Archivo .msbak</label>
+          <input type="file" name="file" accept=".msbak,application/octet-stream" required class="w-full p-2 rounded-xl bg-slate-100 dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Contraseña del respaldo</label>
+          <input type="password" name="pwd" required class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold" />
+        </div>
+        <button type="submit" class="w-full p-3.5 rounded-xl bg-teal-600 text-white font-bold text-sm">Validar y Restaurar</button>
+      </form>
+    `);
+  },
+
+  async executeEncryptedImport(ev) {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const file = fd.get('file');
+    const pwd = fd.get('pwd');
+    try {
+      const buf = await file.arrayBuffer();
+      const restored = await CryptoBackup.decryptDatabase(buf, pwd);
+      this.db = restored;
+      this.saveDB();
+      this.applyTheme();
+      this.closeModal();
+      this.toast('Respaldo restaurado con éxito', 'success');
+      this.render();
+    } catch (e) {
+      this.toast(e.message, 'error');
+    }
+  },
+
+  exportCSVReport() {
+    const v = Domain.getActiveVehicle(this.db);
+    const rows = [['Fecha', 'Categoria', 'Monto_Base', 'Moneda', 'Notas']];
+    for (const e of this.db.expenses.filter(x => x.vehicleId === v.id)) {
+      rows.push([e.expenseDate, e.category, Units.fromMinor(e.baseMinor).toFixed(2), e.baseCurrency, `"${(e.notes || '').replace(/"/g, '""')}"`]);
+    }
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `MotoSmart_Reporte_${v.plate}_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    this.toast('Reporte CSV descargado', 'success');
+  },
+
+  translateCategory(c) {
+    const map = {
+      fuel: 'Combustible', parts: 'Repuestos', maintenance_labor: 'Mano de obra',
+      tires: 'Llantas', accessories: 'Accesorios', documents: 'Documentación',
+      insurance: 'Seguro', acquisition: 'Adquisición', other: 'Otros'
+    };
+    return map[c] || c;
+  },
+
+  translatePosition(p) {
+    const map = {
+      front_tire: 'Llanta Delantera', rear_tire: 'Llanta Trasera', chain_kit: 'Kit de Arrastre',
+      battery: 'Batería', spark_plug: 'Bujía', other: 'Componente'
+    };
+    return map[p] || p;
+  }
+};
+
+window.addEventListener('DOMContentLoaded', () => App.init());
+</script>
+</body>
+</html>
